@@ -6,7 +6,9 @@
     <title>Ôn Tập Trắc Nghiệm Tin Học 12 (Bài 6 – 10) + Live Sandbox & Media</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
         :root {
             --page-bg-image: none;
             --page-bg-color: #f1f5f9;
@@ -191,9 +193,24 @@
             position: relative;
             opacity: 0.82;
         }
+
+        /* Lớp Video hình nền động toàn trang */
+        #global-bg-video {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            object-position: 50% 50%;
+            z-index: -1;
+            pointer-events: none;
+            display: none;
+        }
     </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col pb-16">
+    <!-- Video hình nền động toàn trang -->
+    <video id="global-bg-video" autoplay loop muted playsinline></video>
 
     <!-- Standalone Exam Room Topbar (Chỉ hiện khi đang trong Phòng Thi Độc Lập) -->
     <div id="exam-room-topbar" class="hidden sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md text-white border-b border-slate-700 shadow-lg px-3 md:px-6 py-2.5 items-center justify-between gap-3">
@@ -341,25 +358,42 @@
             </div>
 
             <!-- Bottom Row: Quiz Filters -->
-            <div id="quiz-filter-bar" class="flex flex-col md:flex-row md:items-center justify-between gap-2">
-                <!-- Lesson Filter -->
-                <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                    <button onclick="setLessonFilter('all')" id="lf-all" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white shrink-0 cursor-pointer">Tất cả</button>
-                    <button onclick="setLessonFilter(6)" id="lf-6" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer">Bài 6</button>
-<button onclick="setLessonFilter(7)" id="lf-7" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer">Bài 7</button>
-<button onclick="setLessonFilter(8)" id="lf-8" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer">Bài 8</button>
-<button onclick="setLessonFilter(9)" id="lf-9" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer">Bài 9</button>
-<button onclick="setLessonFilter(10)" id="lf-10" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer">Bài 10</button>
+                        <!-- Bottom Row: Quiz Filters (Thu gọn thành danh mục bấm mở) -->
+            <div id="quiz-filter-bar" class="pt-0.5">
+                <div class="flex items-center justify-between gap-2">
+                    <button type="button" onclick="toggleDrawerMenu('filter-drawer-panel', 'filter-drawer-arrow')" class="flex-1 flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 border border-slate-200 text-xs font-bold transition cursor-pointer">
+                        <span class="flex items-center gap-1.5 truncate">
+                            <span>🔍</span>
+                            <span>Danh mục lọc đề:</span>
+                            <span id="active-filter-summary" class="text-indigo-700 font-extrabold truncate">Tất cả • Mọi dạng</span>
+                        </span>
+                        <span id="filter-drawer-arrow" class="text-[10px] text-slate-500 transition-transform duration-200">▼</span>
+                    </button>
                 </div>
 
-                <!-- Type Filter -->
-                <div class="flex items-center gap-1.5 overflow-x-auto">
-                    <button onclick="setTypeFilter('all')" id="tf-all" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white shrink-0 cursor-pointer">Mọi dạng</button>
-                    <button onclick="setTypeFilter('D1')" id="tf-D1" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer">D1: Trắc nghiệm</button>
-                    <button onclick="setTypeFilter('D2')" id="tf-D2" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer">D2: Đúng/Sai</button>
+                <!-- Nội dung xổ xuống khi bấm vào Danh mục lọc -->
+                <div id="filter-drawer-panel" class="hidden mt-2 pt-2 border-t border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-2">
+                    <!-- Lesson Filter -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                        <button onclick="setLessonFilter('all')" id="lf-all" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white shrink-0 cursor-pointer">Tất cả</button>
+                        <button onclick="setLessonFilter(6)" id="lf-6" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer">Bài 6</button>
+                        <button onclick="setLessonFilter(7)" id="lf-7" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer">Bài 7</button>
+                        <button onclick="setLessonFilter(8)" id="lf-8" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer">Bài 8</button>
+                        <button onclick="setLessonFilter(9)" id="lf-9" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer">Bài 9</button>
+                        <button onclick="setLessonFilter(10)" id="lf-10" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer">Bài 10</button>
+                    </div>
+
+                    <!-- Type Filter -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto">
+                        <button onclick="setTypeFilter('all')" id="tf-all" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white shrink-0 cursor-pointer">Mọi dạng</button>
+                        <button onclick="setTypeFilter('D1')" id="tf-D1" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer">D1: Trắc nghiệm</button>
+                        <button onclick="setTypeFilter('D2')" id="tf-D2" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer">D2: Đúng/Sai</button>
+                    </div>
                 </div>
             </div>
-        </div>
+</div>
+
+           
     </div>
 
     <!-- ===================================================================== -->
@@ -368,64 +402,84 @@
     <main id="quiz-workspace" class="flex-1 max-w-7xl w-full mx-auto px-3 md:px-4 py-3 md:py-6 grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
         
         <!-- Left Column: Question Area -->
-        <div class="lg:col-span-8 flex flex-col">
-            <!-- View Mode & Shuffle Toolbar -->
-            <div id="box-toolbar" data-box-id="box-toolbar" data-box-name="Thanh công cụ chế độ làm bài" class="custom-box-wrapper bg-white/95 p-2.5 md:p-3 rounded-xl shadow-xs border border-slate-200 mb-3 md:mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="lg:col-span-8 flex flex-col">       
+                        <!-- View Mode & Collapsible Tools Menu -->
+            <div id="box-toolbar" data-box-id="box-toolbar" data-box-name="Thanh công cụ chế độ làm bài" class="custom-box-wrapper bg-white/95 p-2.5 md:p-3 rounded-xl shadow-xs border border-slate-200 mb-3 md:mb-4">
                 <div class="box-overlay-layer"></div>
-
-<!-- Nút Giọng nói khích lệ -->
-<button onclick="openEncourageModal()" id="btn-encourage-toolbar" class="px-2.5 py-1.5 rounded-lg bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 font-semibold transition flex items-center gap-1 cursor-pointer" title="Thiết lập giọng nói khích lệ sau mỗi N câu trả lời">
-    <span>🎙️</span>
-    <span>Khích lệ: <strong id="toolbar-encourage-status">Tắt</strong></span>
-</button>
-
                 <button onclick="openBoxCustomizer('box-toolbar')" class="box-style-trigger bg-slate-800/80 text-white text-[10px] px-2 py-0.5 rounded-md cursor-pointer" title="Tùy chỉnh ô này">🎨</button>
-                <div class="flex items-center gap-1.5">
-                    <button id="btn-mode-single" onclick="setMode('single')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition cursor-pointer">
-                        Từng câu
-                    </button>
-                    <button id="btn-mode-all" onclick="setMode('all')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
-                        Tất cả
+                
+                <!-- Hàng chính luôn hiển thị gọn -->
+                <div class="flex items-center justify-between gap-2 pr-7">
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="btn-mode-single" onclick="setMode('single')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition cursor-pointer">
+                            Từng câu
+                        </button>
+                        <button id="btn-mode-all" onclick="setMode('all')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
+                            Tất cả
+                        </button>
+                    </div>
+
+                    <!-- Nút bấm mở Danh mục tiện ích -->
+                    <button type="button" onclick="toggleDrawerMenu('tools-drawer-panel', 'tools-drawer-arrow')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                        <span>🧰</span>
+                        <span>Tiện ích &amp; Tùy chọn</span>
+                        <span id="tools-drawer-arrow" class="text-[10px] transition-transform duration-200">▼</span>
                     </button>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-1.5 md:gap-2 text-xs">
+                <!-- Danh mục xổ xuống chứa toàn bộ các nút tiện ích -->
+                <div id="tools-drawer-panel" class="hidden mt-2.5 pt-2.5 border-t border-slate-200/80 flex flex-wrap items-center gap-2 text-xs">
+                    <!-- Nút Giọng nói khích lệ -->
+                    <button onclick="openEncourageModal()" id="btn-encourage-toolbar" class="px-2.5 py-1.5 rounded-lg bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 font-semibold transition flex items-center gap-1 cursor-pointer" title="Thiết lập giọng nói khích lệ sau mỗi N câu trả lời">
+                        <span>🎙️</span>
+                        <span>Khích lệ: <strong id="toolbar-encourage-status">Tắt</strong></span>
+                    </button>
+
                     <!-- Điều chỉnh cỡ chữ nhanh -->
                     <div class="flex items-center bg-slate-100 rounded-lg border border-slate-200 p-0.5" title="Điều chỉnh cỡ chữ câu hỏi & đáp án">
-                        <button onclick="changeQuizFontScale(-0.08)" class="px-1.5 py-1 rounded hover:bg-white text-slate-700 font-bold text-[11px] cursor-pointer">A-</button>
-                        <span id="font-scale-label" class="px-1 text-[10px] font-mono text-slate-500">100%</span>
-                        <button onclick="changeQuizFontScale(0.08)" class="px-1.5 py-1 rounded hover:bg-white text-slate-700 font-bold text-[11px] cursor-pointer">A+</button>
+                        <button onclick="changeQuizFontScale(-0.08)" class="px-2 py-1 rounded hover:bg-white text-slate-700 font-bold text-[11px] cursor-pointer">A-</button>
+                        <span id="font-scale-label" class="px-1.5 text-[10px] font-mono text-slate-500">100%</span>
+                        <button onclick="changeQuizFontScale(0.08)" class="px-2 py-1 rounded hover:bg-white text-slate-700 font-bold text-[11px] cursor-pointer">A+</button>
                     </div>
 
+                    <!-- Nút Sổ ghi chú -->
+                    <button onclick="openDevNotesModal()" id="btn-devnotes-toolbar" class="px-2.5 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 font-semibold transition flex items-center gap-1 cursor-pointer" title="Ghi chú tính năng, lỗi cần sửa, ý tưởng...">
+                        <span>🗒️</span>
+                        <span>Ghi chú (<strong id="toolbar-devnotes-count">0</strong>)</span>
+                    </button>
+
                     <!-- Tự động chuyển câu khi làm đúng -->
-                    <label class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/70 cursor-pointer select-none text-slate-700 font-medium" title="Tự động chuyển sang câu tiếp theo sau 1.1 giây khi trả lời đúng">
+                    <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/70 cursor-pointer select-none text-slate-700 font-medium">
                         <input type="checkbox" id="chk-autonext" onchange="toggleAutoNext()" class="rounded text-indigo-600 focus:ring-indigo-500">
                         <span>Tự qua câu</span>
                     </label>
 
-                    <!-- Nút Trộn đề & Thi thử (Kiểm tra điều kiện Unlock) -->
-                   <button id="btn-mock-exam-entry" onclick="handleMockExamEntryClick()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 border border-amber-600/40 font-extrabold transition flex items-center gap-1.5 shadow-xs cursor-pointer" title="Sinh đề thi thử độc lập theo số câu & thời gian tùy chọn">
-    <span id="mock-exam-lock-icon">🎯</span>
-    <span>Trộn đề &amp; Thi thử</span>
-    <span id="mock-exam-vip-badge" class="px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[9px] font-black uppercase tracking-wider">FREE</span>
-</button>
+                    <!-- Nút Trộn đề & Thi thử -->
+                    <button id="btn-mock-exam-entry" onclick="handleMockExamEntryClick()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 border border-amber-600/40 font-extrabold transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+                        <span id="mock-exam-lock-icon">🎯</span>
+                        <span>Trộn đề &amp; Thi thử</span>
+                        <span id="mock-exam-vip-badge" class="px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[9px] font-black uppercase tracking-wider">FREE</span>
+                    </button>
 
-                    <button onclick="openSummaryModal()" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold transition flex items-center gap-1 cursor-pointer" title="Xem bảng tổng kết điểm số, phân tích theo bài và xuất báo cáo">
+                    <button onclick="openSummaryModal()" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold transition flex items-center gap-1 cursor-pointer">
                         <span>📊</span>
                         <span>Tổng kết</span>
                     </button>
 
-                    <button onclick="reshuffleAll()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-semibold transition flex items-center gap-1 cursor-pointer" title="Trộn ngẫu nhiên lại vị trí các đáp án">
+                    <button onclick="reshuffleAll()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-semibold transition flex items-center gap-1 cursor-pointer">
                         <span>🔀</span>
                         <span>Trộn đáp án</span>
                     </button>
 
-                    <label class="flex items-center gap-1 cursor-pointer select-none text-slate-600 font-medium">
+                    <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/70 cursor-pointer select-none text-slate-700 font-medium">
                         <input type="checkbox" id="chk-shuffle" onchange="toggleShuffleQuestions()" class="rounded text-indigo-600 focus:ring-indigo-500">
                         <span>Đảo câu</span>
                     </label>
                 </div>
             </div>
+
+
+
 
             <!-- Single Question Card -->
             <div id="single-view" data-box-id="single-view" data-box-name="Khung hiển thị câu hỏi chính" class="custom-box-wrapper bg-white/95 rounded-2xl shadow-xs border border-slate-200 p-5 md:p-7 flex-1 flex flex-col justify-between">
@@ -712,7 +766,8 @@
    <!-- ===================================================================== -->
     <!-- MODAL 1: POPUP ỦNG HỘ TÁC GIẢ (DONATE QR BANK - TỰ HIỆN KHI VÀO TRANG) -->
     <!-- ===================================================================== -->
-    <div id="unlock-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-3 md:p-6 overflow-y-auto">
+<div id="unlock-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-[60] hidden items-center justify-center p-3 md:p-6 overflow-y-auto">
+
         <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
             <div class="bg-gradient-to-r from-indigo-700 via-blue-700 to-emerald-600 text-white px-6 py-4 flex items-center justify-between">
                 <div>
@@ -807,9 +862,9 @@
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <label class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-semibold cursor-pointer">
-                            📁 Chọn ảnh từ máy
-                            <input type="file" accept="image/*" onchange="uploadGlobalBgFile(event)" class="hidden">
+                        <label class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-300 hover:bg-indigo-100 font-semibold cursor-pointer">
+                            🎬 Chọn Ảnh / GIF / Video nền (.mp4, .webm)
+                            <input type="file" accept="image/*,video/mp4,video/webm,video/ogg" onchange="uploadGlobalBgFile(event)" class="hidden">
                         </label>
                         <button onclick="resetGlobalBg()" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-semibold cursor-pointer">
                             Khôi phục nền mặc định
@@ -1226,6 +1281,77 @@
             </div>
         </div>
     </div>
+    <!-- MODAL 5: BẢNG THÔNG BÁO & GHI CHÚ CẬP NHẬT -->
+<div id="devnotes-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <!-- Header -->
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                    <i class="fa-solid fa-bullhorn text-base"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-base font-bold text-slate-800">Thông báo & Cập nhật hệ thống</h3>
+                        <span id="devnotes-admin-badge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200">CHẾ ĐỘ ADMIN</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Thông tin tính năng mới, bản vá lỗi và lưu ý ôn tập</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <!-- Nút mở khóa Admin kín đáo (hình ổ khóa nhỏ) -->
+                <button type="button" id="btn-toggle-notes-admin" title="Chế độ quản trị viên" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
+                    <i class="fa-solid fa-lock text-xs"></i>
+                </button>
+                     <button type="button" id="btn-close-devnotes" onclick="closeDevNotesModal()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 text-sm font-bold transition-colors cursor-pointer" title="Đóng">
+                    ✕
+                </button>
+
+            </div>
+        </div>
+
+        <!-- Khu vực nhập/sửa ghi chú (CHỈ HIỆN KHI MỞ KHÓA ADMIN) -->
+        <div id="devnotes-admin-panel" class="hidden p-4 bg-indigo-50/70 border-b border-indigo-100 space-y-2.5">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-indigo-800"><i class="fa-solid fa-pen-to-square mr-1"></i> Soạn / Chỉnh sửa thông báo</span>
+                <button type="button" id="btn-export-github-html" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-export"></i> Xuất file HTML cập nhật GitHub
+                </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <select id="devnote-type" class="px-3 py-2 text-xs font-semibold rounded-xl border border-indigo-200 bg-white text-slate-700 focus:outline-none focus:border-indigo-500">
+                    <option value="feature">✨ Tính năng mới</option>
+                    <option value="bug">🐛 Đã sửa lỗi</option>
+                    <option value="idea">💡 Lưu ý ôn tập</option>
+                    <option value="todo">📌 Thông báo chung</option>
+                </select>
+                <input type="text" id="devnote-title" placeholder="Tiêu đề thông báo..." class="sm:col-span-2 px-3 py-2 text-xs rounded-xl border border-indigo-200 bg-white text-slate-800 focus:outline-none focus:border-indigo-500">
+            </div>
+            <textarea id="devnote-content" rows="2" placeholder="Nội dung chi tiết..." class="w-full px-3 py-2 text-xs rounded-xl border border-indigo-200 bg-white text-slate-800 focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+            <div class="flex items-center justify-end gap-2">
+                <button type="button" id="btn-cancel-edit-note" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100">Hủy sửa</button>
+                <button type="button" id="btn-save-devnote" class="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus"></i> <span id="btn-save-devnote-text">Thêm thông báo</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Bộ lọc xem (Ai cũng dùng được) -->
+        <div class="px-4 py-2.5 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1" id="devnotes-filter-bar">
+                <button type="button" data-filter="all" class="devnote-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-white">Tất cả (<span id="count-note-all">0</span>)</button>
+                <button type="button" data-filter="feature" class="devnote-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100">✨ Tính năng</button>
+                <button type="button" data-filter="bug" class="devnote-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100">🐛 Sửa lỗi</button>
+                <button type="button" data-filter="idea" class="devnote-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100">💡 Lưu ý</button>
+                <button type="button" data-filter="todo" class="devnote-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100">📌 Thông báo</button>
+            </div>
+        </div>
+
+        <!-- Danh sách hiển thị -->
+        <div id="devnotes-list" class="p-4 overflow-y-auto space-y-2.5 flex-1 bg-slate-50/40 min-h-[220px]"></div>
+    </div>
+</div>
+
 
     <script>
     (function() {
@@ -2511,7 +2637,7 @@
             return arr;
         }
 
-        function buildPreparedQuestions(shuffleQOrder = false) {
+                function buildPreparedQuestions(shuffleQOrder = false) {
             const pool = getActiveQuestionPool();
             let processed = pool.map(q => {
                 if (q.type === 'D1') {
@@ -2531,6 +2657,7 @@
                         ...q,
                         options: shuffled.map(it => it.text),
                         optionImages: q.optionImages ? shuffled.map(it => it.img) : null,
+                        origIndices: shuffled.map(it => it.origIdx),
                         correct: shuffled.findIndex(it => it.isCorrect)
                     };
                 } else {
@@ -2553,6 +2680,7 @@
             }
             return processed;
         }
+
 
         function updateLicenseUIState() {
             const unlocked = _verifyIntegrity();
@@ -2651,16 +2779,35 @@
             else renderAllQuestions();
         }
 
+                function getD1DisplayChoice(q, savedVal) {
+            if (savedVal === undefined || savedVal === null) return undefined;
+            if (Array.isArray(q.origIndices)) {
+                const pos = q.origIndices.indexOf(savedVal);
+                return pos !== -1 ? pos : savedVal;
+            }
+            return savedVal;
+        }
+
         function getQuestionStatus(q) {
             const ans = userAnswers[q.id];
             if (q.type === 'D1') {
-                if (ans === undefined) return 'unanswered';
-                return ans === q.correct ? 'correct' : 'wrong';
+                const displayChoice = getD1DisplayChoice(q, ans);
+                if (displayChoice === undefined) return 'unanswered';
+                return displayChoice === q.correct ? 'correct' : 'wrong';
             } else {
                 if (!ans || Object.keys(ans).length === 0) return 'unanswered';
-                const answeredKeys = Object.keys(ans);
-                const hasWrong = answeredKeys.some(k => ans[k] !== q.items[Number(k)].answer);
-                if (answeredKeys.length < q.items.length) return 'partial';
+                let answeredCount = 0;
+                let hasWrong = false;
+                q.items.forEach((item, idx) => {
+                    const key = item.origIdx !== undefined ? item.origIdx : idx;
+                    const choice = ans[key] !== undefined ? ans[key] : ans[idx];
+                    if (choice !== undefined) {
+                        answeredCount++;
+                        if (choice !== item.answer) hasWrong = true;
+                    }
+                });
+                if (answeredCount === 0) return 'unanswered';
+                if (answeredCount < q.items.length) return 'partial';
                 return hasWrong ? 'wrong' : 'correct';
             }
         }
@@ -2715,7 +2862,7 @@
             optionsContainer.innerHTML = '';
 
             if (q.type === 'D1') {
-                const answeredIdx = userAnswers[q.id];
+                const answeredIdx = getD1DisplayChoice(q, userAnswers[q.id]);
                 const isAnswered = answeredIdx !== undefined;
 
                 q.options.forEach((optText, idx) => {
@@ -2790,7 +2937,8 @@
                 const ansObj = userAnswers[q.id] || {};
 
                 q.items.forEach((item, idx) => {
-                    const userChoice = ansObj[idx];
+                    const origKey = item.origIdx !== undefined ? item.origIdx : idx;
+                    const userChoice = ansObj[origKey] !== undefined ? ansObj[origKey] : ansObj[idx];
                     const isAnswered = userChoice !== undefined;
                     const isCorrect = isAnswered && userChoice === item.answer;
 
@@ -2871,7 +3019,7 @@
                 let bodyHtml = '';
 
                 if (q.type === 'D1') {
-                    const answeredIdx = userAnswers[q.id];
+                    const answeredIdx = getD1DisplayChoice(q, userAnswers[q.id]);
                     const isAnswered = answeredIdx !== undefined;
                     let optionsHtml = '';
                     q.options.forEach((optText, optIdx) => {
@@ -2923,7 +3071,8 @@
                     const ansObj = userAnswers[q.id] || {};
                     let itemsHtml = '';
                     q.items.forEach((item, subIdx) => {
-                        const userChoice = ansObj[subIdx];
+                        const origKey = item.origIdx !== undefined ? item.origIdx : subIdx;
+                        const userChoice = ansObj[origKey] !== undefined ? ansObj[origKey] : ansObj[subIdx];
                         const isAnswered = userChoice !== undefined;
                         const isCorrect = isAnswered && userChoice === item.answer;
 
@@ -3013,8 +3162,9 @@
 
         function handleSelectD1(qId, selectedIdx) {
             if (standaloneExamLocked) return;
-            userAnswers[qId] = selectedIdx;
             const qObj = (standaloneExamActive ? filteredQuestions : allPreparedQuestions).find(item => item.id === qId);
+            const origChoice = (qObj && Array.isArray(qObj.origIndices)) ? qObj.origIndices[selectedIdx] : selectedIdx;
+            userAnswers[qId] = origChoice;
             const isCorrect = qObj ? selectedIdx === qObj.correct : false;
             if (!standaloneExamActive) {
                 recordAnswerOutcome(qId, isCorrect);
@@ -3037,14 +3187,26 @@
         function handleSelectD2(qId, itemIdx, val) {
             if (standaloneExamLocked) return;
             if (!userAnswers[qId]) userAnswers[qId] = {};
-            userAnswers[qId][itemIdx] = val;
             const qObj = (standaloneExamActive ? filteredQuestions : allPreparedQuestions).find(item => item.id === qId);
+            const origKey = (qObj && qObj.items[itemIdx] && qObj.items[itemIdx].origIdx !== undefined)
+                ? qObj.items[itemIdx].origIdx
+                : itemIdx;
+            userAnswers[qId][origKey] = val;
             if (qObj && !standaloneExamActive) {
                 const subCorrect = val === qObj.items[itemIdx].answer;
+                const answeredSubCount = qObj.items.filter((it, idx) => {
+                    const k = it.origIdx !== undefined ? it.origIdx : idx;
+                    return userAnswers[qId][k] !== undefined || userAnswers[qId][idx] !== undefined;
+                }).length;
+
                 if (!subCorrect) {
                     recordAnswerOutcome(qId, false);
-                } else if (Object.keys(userAnswers[qId]).length === qObj.items.length) {
-                    const allSubOk = qObj.items.every((it, idx) => userAnswers[qId][idx] === it.answer);
+                } else if (answeredSubCount === qObj.items.length) {
+                    const allSubOk = qObj.items.every((it, idx) => {
+                        const k = it.origIdx !== undefined ? it.origIdx : idx;
+                        const chosen = userAnswers[qId][k] !== undefined ? userAnswers[qId][k] : userAnswers[qId][idx];
+                        return chosen === it.answer;
+                    });
                     recordAnswerOutcome(qId, allSubOk);
                 } else {
                     saveStudyProgress();
@@ -3055,6 +3217,7 @@
             if (viewMode === 'single') renderSingleQuestion();
             else renderAllQuestions();
         }
+
 
         function updateStats() {
             let answeredCount = 0;
@@ -3498,24 +3661,79 @@
         }
 
         // =========================================================================
-        // 5. HỆ THỐNG TÙY CHỈNH GIAO DIỆN, TỶ LỆ ẢNH & ĐỘ TRONG SUỐT TỪNG Ô
+        // 5. HỆ THỐNG TÙY CHỈNH GIAO DIỆN, ẢNH & HÌNH NỀN ĐỘNG (INDEXEDDB > 5MB)
         // =========================================================================
-        const THEME_STORAGE_KEY = '_th12_custom_theme_v2';
+        const THEME_STORAGE_KEY = '_th12_custom_theme_v3';
+        const BG_MEDIA_DB_NAME = 'TH12_ThemeMedia_DB';
+        const BG_MEDIA_STORE = 'media_blobs';
+
         let themeConfig = {
             globalBgUrl: '',
+            globalBgType: 'image', // 'image' | 'video' | 'idb_image' | 'idb_video'
             globalBgFit: 'cover',
             globalBgZoom: 100,
             globalBgPosY: 50,
             boxes: {}
         };
+        let activeGlobalBlobUrl = null;
 
-        function loadThemeConfig() {
+        function openThemeMediaDB() {
+            return new Promise((resolve, reject) => {
+                if (!window.indexedDB) return reject(new Error('Trình duyệt không hỗ trợ IndexedDB'));
+                const req = indexedDB.open(BG_MEDIA_DB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(BG_MEDIA_STORE)) {
+                        db.createObjectStore(BG_MEDIA_STORE, { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = (e) => resolve(e.target.result);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function saveThemeBlobToDB(id, blob) {
+            const db = await openThemeMediaDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(BG_MEDIA_STORE, 'readwrite');
+                tx.objectStore(BG_MEDIA_STORE).put({ id, blob, type: blob.type, updatedAt: Date.now() });
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function getThemeBlobFromDB(id) {
             try {
-                const raw = localStorage.getItem(THEME_STORAGE_KEY) || localStorage.getItem('_th12_custom_theme_v1');
+                const db = await openThemeMediaDB();
+                return new Promise((resolve) => {
+                    const tx = db.transaction(BG_MEDIA_STORE, 'readonly');
+                    const req = tx.objectStore(BG_MEDIA_STORE).get(id);
+                    req.onsuccess = () => resolve(req.result ? req.result.blob : null);
+                    req.onerror = () => resolve(null);
+                });
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function deleteThemeBlobFromDB(id) {
+            try {
+                const db = await openThemeMediaDB();
+                const tx = db.transaction(BG_MEDIA_STORE, 'readwrite');
+                tx.objectStore(BG_MEDIA_STORE).delete(id);
+            } catch (e) {}
+        }
+
+        async function loadThemeConfig() {
+            try {
+                const raw = localStorage.getItem(THEME_STORAGE_KEY)
+                    || localStorage.getItem('_th12_custom_theme_v2')
+                    || localStorage.getItem('_th12_custom_theme_v1');
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     themeConfig = {
                         globalBgUrl: parsed.globalBgUrl || '',
+                        globalBgType: parsed.globalBgType || 'image',
                         globalBgFit: parsed.globalBgFit || 'cover',
                         globalBgZoom: parsed.globalBgZoom !== undefined ? parsed.globalBgZoom : 100,
                         globalBgPosY: parsed.globalBgPosY !== undefined ? parsed.globalBgPosY : 50,
@@ -3523,7 +3741,7 @@
                     };
                 }
             } catch (e) {}
-            applyGlobalBgToDOM();
+            await applyGlobalBgToDOM();
             applyAllSavedBoxStyles();
         }
 
@@ -3531,19 +3749,18 @@
             try {
                 localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(themeConfig));
             } catch (e) {
-                alert('Dung lượng ảnh lưu trữ vượt quá bộ nhớ cục bộ (5MB). Vui lòng dùng URL ảnh hoặc ảnh dung lượng nhẹ hơn.');
+                alert('Cấu hình vượt quá bộ nhớ cục bộ. Nếu dùng ảnh cho từng ô nhỏ, hãy chọn ảnh nhẹ hoặc dùng URL.');
             }
         }
 
-        function applyGlobalBgToDOM() {
+        function isVideoUrl(url) {
+            return /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url);
+        }
+
+        async function applyGlobalBgToDOM() {
             const root = document.documentElement;
-            if (themeConfig.globalBgUrl) {
-                root.style.setProperty('--page-bg-image', `url("${themeConfig.globalBgUrl}")`);
-                document.getElementById('global-bg-url').value = themeConfig.globalBgUrl.startsWith('data:') ? '' : themeConfig.globalBgUrl;
-            } else {
-                root.style.setProperty('--page-bg-image', 'none');
-                document.getElementById('global-bg-url').value = '';
-            }
+            const videoEl = document.getElementById('global-bg-video');
+            const urlInput = document.getElementById('global-bg-url');
 
             const fit = themeConfig.globalBgFit || 'cover';
             const zoom = themeConfig.globalBgZoom || 100;
@@ -3555,43 +3772,104 @@
             document.getElementById('lbl-global-zoom').textContent = `${zoom}%`;
             document.getElementById('lbl-global-posy').textContent = `${posY}%`;
 
-            document.body.style.backgroundSize = fit === 'custom' ? `${zoom}% auto` : fit;
-            document.body.style.backgroundPosition = `50% ${posY}%`;
-            document.body.style.backgroundRepeat = 'no-repeat';
+            // Giải phóng ObjectURL cũ nếu có
+            if (activeGlobalBlobUrl) {
+                URL.revokeObjectURL(activeGlobalBlobUrl);
+                activeGlobalBlobUrl = null;
+            }
+
+            let mediaSrc = '';
+            let isVideo = false;
+
+            if (themeConfig.globalBgType === 'idb_video' || themeConfig.globalBgType === 'idb_image') {
+                const blob = await getThemeBlobFromDB('global_bg_media');
+                if (blob) {
+                    activeGlobalBlobUrl = URL.createObjectURL(blob);
+                    mediaSrc = activeGlobalBlobUrl;
+                    isVideo = themeConfig.globalBgType === 'idb_video' || blob.type.startsWith('video/');
+                }
+                if (urlInput) urlInput.value = '';
+            } else if (themeConfig.globalBgUrl) {
+                mediaSrc = themeConfig.globalBgUrl;
+                isVideo = themeConfig.globalBgType === 'video' || isVideoUrl(mediaSrc);
+                if (urlInput) urlInput.value = mediaSrc.startsWith('data:') ? '' : mediaSrc;
+            } else {
+                if (urlInput) urlInput.value = '';
+            }
+
+            if (isVideo && mediaSrc) {
+                // Chế độ hình nền động Video
+                root.style.setProperty('--page-bg-image', 'none');
+                document.body.style.backgroundColor = 'transparent';
+                if (videoEl) {
+                    videoEl.src = mediaSrc;
+                    videoEl.style.display = 'block';
+                    videoEl.style.objectFit = fit === 'custom' ? 'cover' : fit;
+                    videoEl.style.objectPosition = `50% ${posY}%`;
+                    videoEl.style.transform = fit === 'custom' ? `scale(${zoom / 100})` : 'none';
+                    videoEl.play().catch(() => {});
+                }
+            } else {
+                // Chế độ ảnh tĩnh / GIF động / Mặc định
+                if (videoEl) {
+                    videoEl.pause();
+                    videoEl.removeAttribute('src');
+                    videoEl.load();
+                    videoEl.style.display = 'none';
+                }
+                document.body.style.backgroundColor = 'var(--page-bg-color)';
+                if (mediaSrc) {
+                    root.style.setProperty('--page-bg-image', `url("${mediaSrc}")`);
+                } else {
+                    root.style.setProperty('--page-bg-image', 'none');
+                }
+                document.body.style.backgroundSize = fit === 'custom' ? `${zoom}% auto` : fit;
+                document.body.style.backgroundPosition = `50% ${posY}%`;
+                document.body.style.backgroundRepeat = 'no-repeat';
+            }
         }
 
-        function updateGlobalBgTransform() {
+        async function updateGlobalBgTransform() {
             themeConfig.globalBgFit = document.getElementById('global-bg-fit').value;
             themeConfig.globalBgZoom = Number(document.getElementById('global-bg-zoom').value);
             themeConfig.globalBgPosY = Number(document.getElementById('global-bg-posy').value);
-            applyGlobalBgToDOM();
+            await applyGlobalBgToDOM();
             saveThemeConfigToStorage();
         }
 
-        function applyGlobalBgUrl() {
-            themeConfig.globalBgUrl = document.getElementById('global-bg-url').value.trim();
-            applyGlobalBgToDOM();
+        async function applyGlobalBgUrl() {
+            const url = document.getElementById('global-bg-url').value.trim();
+            await deleteThemeBlobFromDB('global_bg_media');
+            themeConfig.globalBgUrl = url;
+            themeConfig.globalBgType = isVideoUrl(url) ? 'video' : 'image';
+            await applyGlobalBgToDOM();
             saveThemeConfigToStorage();
         }
 
-        function uploadGlobalBgFile(e) {
+        async function uploadGlobalBgFile(e) {
             const file = e.target.files[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(ev) {
-                themeConfig.globalBgUrl = ev.target.result;
-                applyGlobalBgToDOM();
+            try {
+                // Lưu trực tiếp File Blob vào IndexedDB (không giới hạn 5MB như localStorage)
+                await saveThemeBlobToDB('global_bg_media', file);
+                themeConfig.globalBgUrl = '';
+                themeConfig.globalBgType = file.type.startsWith('video/') ? 'idb_video' : 'idb_image';
+                await applyGlobalBgToDOM();
                 saveThemeConfigToStorage();
-            };
-            reader.readAsDataURL(file);
+            } catch (err) {
+                alert('Không thể lưu tệp hình nền vào IndexedDB: ' + err.message);
+            }
+            e.target.value = '';
         }
 
-        function resetGlobalBg() {
+        async function resetGlobalBg() {
+            await deleteThemeBlobFromDB('global_bg_media');
             themeConfig.globalBgUrl = '';
+            themeConfig.globalBgType = 'image';
             themeConfig.globalBgFit = 'cover';
             themeConfig.globalBgZoom = 100;
             themeConfig.globalBgPosY = 50;
-            applyGlobalBgToDOM();
+            await applyGlobalBgToDOM();
             saveThemeConfigToStorage();
         }
 
@@ -3625,7 +3903,6 @@
                 return;
             }
 
-            // Kích hoạt trạng thái tùy chỉnh để gỡ nền đặc mặc định của Tailwind
             el.classList.add('is-customized');
 
             if (styleObj.bgImage) {
@@ -3634,7 +3911,6 @@
                 el.style.setProperty('--custom-bg-img', 'none');
             }
 
-            // Tỷ lệ hiển thị & tâm focus của ảnh nền ô
             const fitMode = styleObj.bgFit || 'cover';
             const zoomVal = styleObj.bgZoom || 100;
             const posX = styleObj.bgPosX !== undefined ? styleObj.bgPosX : 50;
@@ -3644,7 +3920,6 @@
             el.style.setProperty('--box-bg-pos-x', `${posX}%`);
             el.style.setProperty('--box-bg-pos-y', `${posY}%`);
 
-            // Độ đục nền ô & độ đục các thẻ con bên trong (ô đáp án, nút số câu)
             const opacityPct = styleObj.overlayOpacity !== undefined ? Number(styleObj.overlayOpacity) : 85;
             const innerPct = styleObj.innerOpacity !== undefined ? Number(styleObj.innerOpacity) : opacityPct;
             const overlayColor = styleObj.overlayColor || '#ffffff';
@@ -3827,10 +4102,11 @@
             saveThemeConfigToStorage();
         }
 
-        function resetAllThemeConfig() {
-            themeConfig = { globalBgUrl: '', globalBgFit: 'cover', globalBgZoom: 100, globalBgPosY: 50, boxes: {} };
+        async function resetAllThemeConfig() {
+            await deleteThemeBlobFromDB('global_bg_media');
+            themeConfig = { globalBgUrl: '', globalBgType: 'image', globalBgFit: 'cover', globalBgZoom: 100, globalBgPosY: 50, boxes: {} };
             localStorage.removeItem(THEME_STORAGE_KEY);
-            applyGlobalBgToDOM();
+            await applyGlobalBgToDOM();
             applyAllSavedBoxStyles();
             loadSelectedBoxForm();
         }
@@ -3845,21 +4121,22 @@
             URL.revokeObjectURL(url);
         }
 
-        function importThemeConfig(e) {
+        async function importThemeConfig(e) {
             const file = e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = function(ev) {
+            reader.onload = async function(ev) {
                 try {
                     const parsed = JSON.parse(ev.target.result);
                     themeConfig = {
                         globalBgUrl: parsed.globalBgUrl || '',
+                        globalBgType: parsed.globalBgType || 'image',
                         globalBgFit: parsed.globalBgFit || 'cover',
                         globalBgZoom: parsed.globalBgZoom !== undefined ? parsed.globalBgZoom : 100,
                         globalBgPosY: parsed.globalBgPosY !== undefined ? parsed.globalBgPosY : 50,
                         boxes: parsed.boxes || {}
                     };
-                    applyGlobalBgToDOM();
+                    await applyGlobalBgToDOM();
                     applyAllSavedBoxStyles();
                     loadSelectedBoxForm();
                     saveThemeConfigToStorage();
@@ -5056,17 +5333,14 @@
             renderPalette();
             openSummaryModal();
         }
-
-        function confirmExitExamRoom() {
-            if (!standaloneExamLocked) {
-                pendingModalAction = 'exit_exam';
-                document.getElementById('modal-title').textContent = 'Thoát khỏi phòng thi?';
-                document.getElementById('modal-desc').textContent = 'Bài thi hiện tại chưa nộp sẽ bị hủy và giao diện sẽ trở về màn hình ôn tập chính.';
-                confirmModal.classList.remove('hidden');
-                confirmModal.classList.add('flex');
-            } else {
-                exitStandaloneExamRoom();
-            }
+                function confirmExitExamRoom() {
+            pendingModalAction = 'exit_exam';
+            document.getElementById('modal-title').textContent = 'Thoát khỏi phòng thi thử?';
+            document.getElementById('modal-desc').textContent = standaloneExamLocked
+                ? 'Bạn sẽ quay lại giao diện ôn tập chính với tiến độ học tập đã lưu trước đó.'
+                : 'Bài thi thử hiện tại chưa nộp sẽ không được lưu. Bạn có chắc muốn thoát về giao diện chính?';
+            confirmModal.classList.remove('hidden');
+            confirmModal.classList.add('flex');
         }
 
         function exitStandaloneExamRoom() {
@@ -5080,12 +5354,247 @@
                 savedMainUserAnswers = null;
             }
             applyFilters(false);
-            if (savedMainIndex < filteredQuestions.length) {
-                currentIndex = savedMainIndex;
-                renderSingleQuestion();
-                renderPalette();
+            currentIndex = Math.min(savedMainIndex, Math.max(0, filteredQuestions.length - 1));
+            renderSingleQuestion();
+            renderPalette();
+            updateStats();
+        }
+
+
+                  // ==========================================
+        // 6D. HỆ THỐNG THÔNG BÁO (ADMIN SỬA & XUẤT HTML - USER CHỈ XEM)
+        // ==========================================
+        const ADMIN_SECRET_PIN = '2026'; // Đổi mã PIN bí mật của bạn tại đây
+
+        // Dữ liệu nhúng cứng trong HTML (Sẽ tự động được cập nhật khi bấm "Xuất file HTML")
+        /* DEVNOTES_DATA_START */
+        let EMBEDDED_DEV_NOTES = [
+            {
+                id: 'init-1',
+                type: 'feature',
+                title: 'Cập nhật chế độ Phòng thi thử độc lập',
+                content: 'Hỗ trợ trộn đề ngẫu nhiên, tính giờ tự động và chấm điểm cả câu trắc nghiệm 4 lựa chọn lẫn câu Đúng/Sai.',
+                updatedAt: '11/12/2026 00:30'
+            }
+        ];
+        /* DEVNOTES_DATA_END */
+
+        let isNotesAdminMode = new URLSearchParams(window.location.search).get('admin') === '1';
+        let currentNoteFilter = 'all';
+        let editingNoteId = null;
+
+        const NOTE_TYPE_META = {
+            feature: { label: '✨ Tính năng mới', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+            bug:     { label: '🐛 Đã sửa lỗi',   badgeClass: 'bg-rose-50 text-rose-700 border-rose-200' },
+            idea:    { label: '💡 Lưu ý ôn tập', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200' },
+            todo:    { label: '📌 Thông báo',    badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200' }
+        };
+
+        function updateNotesAdminUI() {
+            const panel = document.getElementById('devnotes-admin-panel');
+            const badge = document.getElementById('devnotes-admin-badge');
+            const lockIcon = document.querySelector('#btn-toggle-notes-admin i');
+
+            if (isNotesAdminMode) {
+                panel.classList.remove('hidden');
+                badge.classList.remove('hidden');
+                lockIcon.className = 'fa-solid fa-unlock text-xs text-rose-600';
+            } else {
+                panel.classList.add('hidden');
+                badge.classList.add('hidden');
+                lockIcon.className = 'fa-solid fa-lock text-xs';
+                resetDevNoteForm();
+            }
+            renderDevNotes();
+        }
+
+        function toggleNotesAdminMode() {
+            if (isNotesAdminMode) {
+                isNotesAdminMode = false;
+                updateNotesAdminUI();
+                showToast('Đã thoát chế độ quản trị viên', 'info');
+                return;
+            }
+            const pin = prompt('Nhập mã PIN quản trị viên để chỉnh sửa thông báo:');
+            if (pin === ADMIN_SECRET_PIN) {
+                isNotesAdminMode = true;
+                updateNotesAdminUI();
+                showToast('Đã mở khóa chế độ chỉnh sửa Admin!', 'success');
+            } else if (pin !== null) {
+                showToast('Mã PIN không chính xác!', 'error');
             }
         }
+
+        function renderDevNotes() {
+            const listEl = document.getElementById('devnotes-list');
+            const countAllEl = document.getElementById('count-note-all');
+            if (!listEl) return;
+
+            if (countAllEl) countAllEl.textContent = EMBEDDED_DEV_NOTES.length;
+
+            const filtered = EMBEDDED_DEV_NOTES.filter(n => currentNoteFilter === 'all' || n.type === currentNoteFilter);
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-10 text-slate-400 text-xs">Chưa có thông báo nào trong mục này.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(note => {
+                const meta = NOTE_TYPE_META[note.type] || NOTE_TYPE_META.todo;
+                const adminActions = isNotesAdminMode ? `
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="editDevNote('${note.id}')" class="w-7 h-7 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center" title="Sửa">
+                            <i class="fa-solid fa-pen text-[11px]"></i>
+                        </button>
+                        <button type="button" onclick="deleteDevNote('${note.id}')" class="w-7 h-7 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center" title="Xóa">
+                            <i class="fa-solid fa-trash text-[11px]"></i>
+                        </button>
+                    </div>
+                ` : '';
+
+                return `
+                    <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-sm">
+                        <div class="flex items-start justify-between gap-2 mb-1.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${meta.badgeClass}">${meta.label}</span>
+                                <h4 class="text-xs sm:text-sm font-bold text-slate-800">${escapeHtml(note.title)}</h4>
+                            </div>
+                            ${adminActions}
+                        </div>
+                        ${note.content ? `<p class="text-xs text-slate-600 whitespace-pre-line leading-relaxed mb-1.5">${escapeHtml(note.content)}</p>` : ''}
+                        <div class="text-[10px] text-slate-400 flex items-center gap-1">
+                            <i class="fa-regular fa-clock"></i> Cập nhật: ${escapeHtml(note.updatedAt)}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function saveDevNote() {
+            if (!isNotesAdminMode) return;
+            const type = document.getElementById('devnote-type').value;
+            const title = document.getElementById('devnote-title').value.trim();
+            const content = document.getElementById('devnote-content').value.trim();
+
+            if (!title) {
+                showToast('Vui lòng nhập tiêu đề thông báo!', 'warning');
+                return;
+            }
+
+            const nowStr = new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+
+            if (editingNoteId) {
+                const idx = EMBEDDED_DEV_NOTES.findIndex(n => n.id === editingNoteId);
+                if (idx !== -1) {
+                    EMBEDDED_DEV_NOTES[idx] = { ...EMBEDDED_DEV_NOTES[idx], type, title, content, updatedAt: nowStr };
+                }
+                showToast('Đã cập nhật thông báo!', 'success');
+            } else {
+                EMBEDDED_DEV_NOTES.unshift({
+                    id: 'note-' + Date.now(),
+                    type,
+                    title,
+                    content,
+                    updatedAt: nowStr
+                });
+                showToast('Đã thêm thông báo mới!', 'success');
+            }
+
+            resetDevNoteForm();
+            renderDevNotes();
+        }
+
+        function editDevNote(id) {
+            if (!isNotesAdminMode) return;
+            const note = EMBEDDED_DEV_NOTES.find(n => n.id === id);
+            if (!note) return;
+            editingNoteId = id;
+            document.getElementById('devnote-type').value = note.type;
+            document.getElementById('devnote-title').value = note.title;
+            document.getElementById('devnote-content').value = note.content || '';
+            document.getElementById('btn-save-devnote-text').textContent = 'Cập nhật';
+            document.getElementById('btn-cancel-edit-note').classList.remove('hidden');
+        }
+
+        function deleteDevNote(id) {
+            if (!isNotesAdminMode) return;
+            if (!confirm('Xóa thông báo này?')) return;
+            EMBEDDED_DEV_NOTES = EMBEDDED_DEV_NOTES.filter(n => n.id !== id);
+            if (editingNoteId === id) resetDevNoteForm();
+            renderDevNotes();
+            showToast('Đã xóa thông báo!', 'info');
+        }
+
+        function resetDevNoteForm() {
+            editingNoteId = null;
+            const titleEl = document.getElementById('devnote-title');
+            const contentEl = document.getElementById('devnote-content');
+            if (titleEl) titleEl.value = '';
+            if (contentEl) contentEl.value = '';
+            const btnText = document.getElementById('btn-save-devnote-text');
+            if (btnText) btnText.textContent = 'Thêm thông báo';
+            const cancelBtn = document.getElementById('btn-cancel-edit-note');
+            if (cancelBtn) cancelBtn.classList.add('hidden');
+        }
+
+        // HÀM QUAN TRỌNG: Tự đóng gói dữ liệu ghi chú mới vào chính mã nguồn HTML và tải về
+        function exportUpdatedHtmlForGithub() {
+            if (!isNotesAdminMode) return;
+
+            // Đảm bảo modal đóng lại trước khi chụp DOM
+            const modal = document.getElementById('devnotes-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+
+            // Tạm tắt trạng thái Admin trên DOM để file xuất ra luôn ở chế độ người xem
+            document.getElementById('devnotes-admin-panel').classList.add('hidden');
+            document.getElementById('devnotes-admin-badge').classList.add('hidden');
+            document.querySelector('#btn-toggle-notes-admin i').className = 'fa-solid fa-lock text-xs';
+
+            let fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+            // Thay thế khối dữ liệu giữa 2 dấu comment đặc biệt bằng dữ liệu mới nhất
+            const serializedNotes = JSON.stringify(EMBEDDED_DEV_NOTES, null, 12);
+            const replacementBlock = `/* DEVNOTES_DATA_START */\n        let EMBEDDED_DEV_NOTES = ${serializedNotes};\n        /* DEVNOTES_DATA_END */`;
+
+            fullHtml = fullHtml.replace(
+                /\/\* DEVNOTES_DATA_START \*\/[\s\S]*?\/\* DEVNOTES_DATA_END \*\//,
+                replacementBlock
+            );
+
+            // Tạo file tải về
+            const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            // Mở lại modal Admin cho bạn làm việc tiếp
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            updateNotesAdminUI();
+            showToast('Đã xuất file index.html mới! Hãy upload file này lên GitHub.', 'success');
+        }
+
+        function openDevNotesModal() {
+            const modal = document.getElementById('devnotes-modal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            updateNotesAdminUI();
+        }
+
+        function closeDevNotesModal() {
+            const modal = document.getElementById('devnotes-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
 
         // =========================================================================
         // 7. EXPOSE GLOBAL HANDLERS CHO CÁC NÚT BẤM TRÊN DOM
@@ -5155,7 +5664,59 @@
         window.checkPaymentNow = checkPaymentNow;
         window.activateManualKey = activateManualKey;
 
+                function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function showToast(msg, type = 'info') {
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-slate-950',
+                info: 'bg-slate-800 text-white'
+            };
+            toast.className = `fixed top-4 right-4 z-[9999] px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg transition-opacity duration-300 ${colors[type] || colors.info}`;
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 2600);
+        }
+
+        // Gắn sự kiện cho Modal Thông báo & Cập nhật (Modal 5)
+        document.getElementById('btn-toggle-notes-admin')?.addEventListener('click', toggleNotesAdminMode);
+        document.getElementById('btn-close-devnotes')?.addEventListener('click', closeDevNotesModal);
+                document.getElementById('devnotes-modal')?.addEventListener('click', (e) => {
+            if (e.target.id === 'devnotes-modal') closeDevNotesModal();
+        });
+
+        document.getElementById('btn-save-devnote')?.addEventListener('click', saveDevNote);
+        document.getElementById('btn-cancel-edit-note')?.addEventListener('click', resetDevNoteForm);
+        document.getElementById('btn-export-github-html')?.addEventListener('click', exportUpdatedHtmlForGithub);
+        document.querySelectorAll('.devnote-filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentNoteFilter = btn.dataset.filter || 'all';
+                document.querySelectorAll('.devnote-filter-btn').forEach(b => {
+                    b.className = b === btn
+                        ? 'devnote-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-white'
+                        : 'devnote-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100';
+                });
+                renderDevNotes();
+            });
+        });
+
+        const toolbarNotesCount = document.getElementById('toolbar-devnotes-count');
+        if (toolbarNotesCount) toolbarNotesCount.textContent = EMBEDDED_DEV_NOTES.length;
+
         window.openThemeModal = openThemeModal;
+        window.openDevNotesModal = openDevNotesModal;
+        window.closeDevNotesModal = closeDevNotesModal;
+        window.editDevNote = editDevNote;
+        window.deleteDevNote = deleteDevNote;
+
         window.closeThemeModal = closeThemeModal;
         window.openBoxCustomizer = openBoxCustomizer;
         window.applyGlobalBgUrl = applyGlobalBgUrl;
@@ -5217,10 +5778,47 @@
         window.confirmSubmitExam = confirmSubmitExam;
         window.confirmExitExamRoom = confirmExitExamRoom;
 
+
+        function toggleDrawerMenu(panelId, arrowId) {
+            const panel = document.getElementById(panelId);
+            const arrow = document.getElementById(arrowId);
+            if (!panel) return;
+            const isHidden = panel.classList.contains('hidden');
+            if (isHidden) {
+                panel.classList.remove('hidden');
+                if (arrow) arrow.style.transform = 'rotate(180deg)';
+            } else {
+                panel.classList.add('hidden');
+                if (arrow) arrow.style.transform = 'rotate(0deg)';
+            }
+        }
+        window.toggleDrawerMenu = toggleDrawerMenu;
+
+        function updateActiveFilterSummary() {
+            const el = document.getElementById('active-filter-summary');
+            if (!el) return;
+            const lText = lessonFilter === 'all' ? 'Tất cả bài' : `Bài ${lessonFilter}`;
+            const tText = typeFilter === 'all' ? 'Mọi dạng' : (typeFilter === 'D1' ? 'Trắc nghiệm D1' : 'Đúng/Sai D2');
+            el.textContent = `${lText} • ${tText}`;
+        }
+
+        const _origSetLessonFilter = setLessonFilter;
+        window.setLessonFilter = setLessonFilter = function(lesson) {
+            _origSetLessonFilter(lesson);
+            updateActiveFilterSummary();
+        };
+
+        const _origSetTypeFilter = setTypeFilter;
+        window.setTypeFilter = setTypeFilter = function(type) {
+            _origSetTypeFilter(type);
+            updateActiveFilterSummary();
+        };
+
         // =========================================================================
         // 8. KHỞI TẠO ỨNG DỤNG
         // =========================================================================
         loadStudyProgress();
+        
         allPreparedQuestions = buildPreparedQuestions(false);
         updateLicenseUIState();
         applyFilters(true);
@@ -5492,7 +6090,32 @@ initEncourageModule();
 
     observer.observe(ansEl, { childList: true, characterData: true, subtree: true });
     observer.observe(corEl, { childList: true, characterData: true, subtree: true });
+    
+            
+        window.toggleDrawerMenu = toggleDrawerMenu;
+
+        function updateActiveFilterSummary() {
+            const el = document.getElementById('active-filter-summary');
+            if (!el) return;
+            const lText = lessonFilter === 'all' ? 'Tất cả bài' : `Bài ${lessonFilter}`;
+            const tText = typeFilter === 'all' ? 'Mọi dạng' : (typeFilter === 'D1' ? 'Trắc nghiệm D1' : 'Đúng/Sai D2');
+            el.textContent = `${lText} • ${tText}`;
+        }
+
+        const _origSetLessonFilter = window.setLessonFilter;
+        window.setLessonFilter = function(lesson) {
+            _origSetLessonFilter(lesson);
+            updateActiveFilterSummary();
+        };
+
+        const _origSetTypeFilter = window.setTypeFilter;
+        window.setTypeFilter = function(type) {
+            _origSetTypeFilter(type);
+            updateActiveFilterSummary();
+        };
+
 })();
+
 
     </script>
 
@@ -5575,6 +6198,8 @@ initEncourageModule();
     </div>
 </div>
 <audio id="encourage-audio-player" class="hidden"></audio>
+
+
 
 </body>
 </html>

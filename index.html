@@ -2744,7 +2744,7 @@
 
         function initNewPaymentOrder() {
             const randDigits = Math.floor(100000 + Math.random() * 900000);
-            currentOrderCode = `SEVQR TH12K${randDigits}`;
+            currentOrderCode = `SEVQR KEY${randDigits}`;
             document.getElementById('qr-order-code').textContent = currentOrderCode;
 
             const qrUrl = `https://qr.sepay.vn/img?acc=${PAYMENT_CONFIG.ACCOUNT_NO}&bank=${PAYMENT_CONFIG.BANK_ID}&amount=${PAYMENT_CONFIG.AMOUNT}&des=${encodeURIComponent(currentOrderCode)}`;
@@ -2752,6 +2752,12 @@
 
             const statusEl = document.getElementById('payment-polling-status');
             statusEl.innerHTML = `<span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span><span>Đang chờ thanh toán tự động cho mã ${currentOrderCode}...</span>`;
+
+            // Gửi lệnh tạo đơn PENDING lên Google Sheet
+            if (PAYMENT_CONFIG.GAS_WEBAPP_URL) {
+                const createUrl = `${PAYMENT_CONFIG.GAS_WEBAPP_URL}?action=create_order&orderId=${encodeURIComponent(currentOrderCode)}&amount=${PAYMENT_CONFIG.AMOUNT}`;
+                fetch(createUrl).catch(() => {});
+            }
 
             startPaymentPolling();
         }
@@ -2773,14 +2779,15 @@
             if (!currentOrderCode || !PAYMENT_CONFIG.GAS_WEBAPP_URL) return;
             const statusEl = document.getElementById('payment-polling-status');
             try {
-                const url = `${PAYMENT_CONFIG.GAS_WEBAPP_URL}?action=check_order&order_code=${encodeURIComponent(currentOrderCode)}&device_id=${encodeURIComponent(_getDeviceToken())}`;
+                const url = `${PAYMENT_CONFIG.GAS_WEBAPP_URL}?action=check_order&orderId=${encodeURIComponent(currentOrderCode)}`;
                 const res = await fetch(url);
                 const data = await res.json();
-                if (data && data.paid && data.license_key) {
+                const receivedKey = data.key || data.license_key;
+                if (data && data.paid && receivedKey) {
                     stopPaymentPolling();
-                    statusEl.innerHTML = `<span class="text-emerald-700 font-bold">✅ Thanh toán thành công! Key của bạn: ${data.license_key}</span>`;
-                    _saveLicenseState(data.license_key);
-                    onUnlockSuccess(data.license_key);
+                    statusEl.innerHTML = `<span class="text-emerald-700 font-bold">✅ Thanh toán thành công! Key của bạn: ${receivedKey}</span>`;
+                    _saveLicenseState(receivedKey);
+                    onUnlockSuccess(receivedKey);
                 }
             } catch (err) {
                 // Bỏ qua lỗi mạng tạm thời trong lúc polling
@@ -2804,7 +2811,7 @@
                 btn.disabled = true;
                 btn.textContent = 'Đang xác thực...';
                 try {
-                    const url = `${PAYMENT_CONFIG.GAS_WEBAPP_URL}?action=verify_key&key=${encodeURIComponent(rawKey)}&device_id=${encodeURIComponent(_getDeviceToken())}`;
+                    const url = `${PAYMENT_CONFIG.GAS_WEBAPP_URL}?action=verify_key&key=${encodeURIComponent(rawKey)}&device=${encodeURIComponent(_getDeviceToken())}`;
                     const res = await fetch(url);
                     const data = await res.json();
                     if (!data || !data.valid) {

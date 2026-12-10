@@ -2744,10 +2744,10 @@
 
         function initNewPaymentOrder() {
             const randDigits = Math.floor(100000 + Math.random() * 900000);
-            currentOrderCode = `TH12K${randDigits}`;
+            currentOrderCode = `SEVQR TH12K${randDigits}`;
             document.getElementById('qr-order-code').textContent = currentOrderCode;
 
-            const qrUrl = `https://img.vietqr.io/image/${PAYMENT_CONFIG.BANK_ID}-${PAYMENT_CONFIG.ACCOUNT_NO}-compact2.png?amount=${PAYMENT_CONFIG.AMOUNT}&addInfo=${encodeURIComponent(currentOrderCode)}&accountName=${encodeURIComponent(PAYMENT_CONFIG.ACCOUNT_NAME)}`;
+            const qrUrl = `https://qr.sepay.vn/img?acc=${PAYMENT_CONFIG.ACCOUNT_NO}&bank=${PAYMENT_CONFIG.BANK_ID}&amount=${PAYMENT_CONFIG.AMOUNT}&des=${encodeURIComponent(currentOrderCode)}`;
             document.getElementById('vietqr-img').src = qrUrl;
 
             const statusEl = document.getElementById('payment-polling-status');

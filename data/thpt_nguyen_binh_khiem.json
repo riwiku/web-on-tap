@@ -1,0 +1,126 @@
+{
+  "examId": "nbk-hk1-2026",
+  "schoolName": "THPT Nguyễn Bỉnh Khiêm",
+  "title": "Đề thi thử HK1 Tin học 12 (Chuẩn cấu trúc)",
+  "duration": 45,
+  "questions": [
+    {
+      "id": "NBK-01",
+      "lesson": 6,
+      "origNum": 1,
+      "type": "D1",
+      "question": "Để gộp 3 ô liền kề trên cùng một hàng trong bảng HTML thành một ô duy nhất, ta dùng thuộc tính nào cho thẻ <td>?",
+      "options": [
+        "colspan=\"3\"",
+        "rowspan=\"3\"",
+        "merge=\"3\"",
+        "span=\"3\""
+      ],
+      "correct": 0,
+      "explanation": "Gộp các ô trên cùng một hàng tức là gộp theo cột, sử dụng thuộc tính colspan=\"3\"."
+    },
+    {
+      "id": "NBK-02",
+      "lesson": 7,
+      "origNum": 2,
+      "type": "D1",
+      "question": "Thuộc tính target=\"_blank\" trong thẻ <a> có tác dụng gì?",
+      "options": [
+        "Mở trang web liên kết trong một thẻ (tab) hoặc cửa sổ trình duyệt mới",
+        "Mở trang web liên kết đè lên chính khung hiện tại",
+        "Tải tệp tin liên kết về máy tính cá nhân",
+        "Tạo một liên kết trống không dẫn tới đâu"
+      ],
+      "correct": 0,
+      "explanation": "target=\"_blank\" yêu cầu trình duyệt mở tài liệu đích ở tab/cửa sổ mới."
+    },
+    {
+      "id": "NBK-03",
+      "lesson": 8,
+      "origNum": 3,
+      "type": "D1",
+      "question": "Trong thẻ <img>, thuộc tính alt có vai trò gì?",
+      "options": [
+        "Cung cấp văn bản thay thế mô tả hình ảnh khi ảnh không tải được",
+        "Thiết lập chiều cao tối đa cho hình ảnh",
+        "Chèn đường dẫn tệp âm thanh đi kèm ảnh",
+        "Tạo khung viền nét đứt bao quanh ảnh"
+      ],
+      "correct": 0,
+      "explanation": "Thuộc tính alt (alternative text) hiển thị nội dung mô tả nếu ảnh bị lỗi đường dẫn và hỗ trợ trình đọc màn hình."
+    },
+    {
+      "id": "NBK-04",
+      "lesson": 9,
+      "origNum": 4,
+      "type": "D1",
+      "question": "Để tạo ô nhập văn bản nhiều dòng (ví dụ: nhập lời nhắn, ghi chú) trong biểu mẫu HTML, ta sử dụng thẻ nào?",
+      "options": [
+        "<textarea>",
+        "<input type=\"multiline\">",
+        "<textbox>",
+        "<select>"
+      ],
+      "correct": 0,
+      "explanation": "Thẻ <textarea rows=\"...\" cols=\"...\"> dùng để tạo vùng nhập văn bản nhiều dòng."
+    },
+    {
+      "id": "NBK-05",
+      "lesson": 8,
+      "origNum": 5,
+      "type": "D2",
+      "question": "Xét tính đúng/sai của các phát biểu về nhúng đa phương tiện và khung nội tuyến (iframe) trong HTML:",
+      "items": [
+        {
+          "text": "Thẻ <iframe> cho phép nhúng một trang web khác hoặc bản đồ, video vào bên trong trang web hiện tại.",
+          "answer": true,
+          "explanation": "<iframe> (inline frame) tạo khung nhúng nội dung HTML khác vào trang."
+        },
+        {
+          "text": "Thẻ <video> chỉ hỗ trợ duy nhất định dạng tệp .avi.",
+          "answer": false,
+          "explanation": "Thẻ <video> hỗ trợ các định dạng phổ biến trên web như MP4, WebM, Ogg."
+        },
+        {
+          "text": "Khi chỉ khai báo thuộc tính width cho thẻ <img> mà bỏ qua height, trình duyệt tự điều chỉnh chiều cao theo đúng tỉ lệ gốc.",
+          "answer": true,
+          "explanation": "Trình duyệt tự động giữ nguyên tỉ lệ khung hình (aspect ratio) của ảnh."
+        },
+        {
+          "text": "Thẻ <img> là thẻ đôi và cần có thẻ đóng </img>.",
+          "answer": false,
+          "explanation": "Thẻ <img> là thẻ đơn (không có thẻ đóng)."
+        }
+      ]
+    },
+    {
+      "id": "NBK-06",
+      "lesson": 10,
+      "origNum": 6,
+      "type": "D2",
+      "question": "Cho đoạn mã CSS: p { font-size: 1.5em; line-height: 1.6; color: #ff0000; }. Xét tính đúng/sai của các phát biểu sau:",
+      "items": [
+        {
+          "text": "Đơn vị em là đơn vị kích thước tương đối phụ thuộc vào cỡ chữ của phần tử cha hoặc phần tử hiện tại.",
+          "answer": true,
+          "explanation": "em là đơn vị tỉ lệ tương đối trong CSS."
+        },
+        {
+          "text": "Mã màu #ff0000 biểu diễn màu xanh dương thuần túy.",
+          "answer": false,
+          "explanation": "#ff0000 (R=255, G=0, B=0) là màu đỏ thuần túy."
+        },
+        {
+          "text": "Thuộc tính line-height dùng để thiết lập chiều cao dòng (khoảng cách giữa các dòng văn bản).",
+          "answer": true,
+          "explanation": "line-height điều chỉnh độ giãn dòng giúp đoạn văn dễ đọc hơn."
+        },
+        {
+          "text": "Khai báo trên sẽ áp dụng cho tất cả các thẻ <h1> có trong trang web.",
+          "answer": false,
+          "explanation": "Bộ chọn là p nên chỉ áp dụng cho các phần tử đoạn văn <p>."
+        }
+      ]
+    }
+  ]
+}

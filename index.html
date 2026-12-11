@@ -331,16 +331,25 @@
         <button onclick="openBoxCustomizer('box-navbar')" class="box-style-trigger bg-slate-800/80 text-white text-[10px] px-2 py-0.5 rounded-md cursor-pointer" title="Tùy chỉnh ô này">🎨</button>
         <div class="max-w-7xl mx-auto px-3 md:px-4 py-2 flex flex-col gap-2">
             <!-- Top Row: Primary Navigation Tabs (cuộn ngang trên mobile) -->
-            <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 overflow-x-auto">
-                <div class="flex items-center gap-1.5 shrink-0">
+            <div class="flex items-center gap-1.5 shrink-0">
                     <button onclick="switchMainTab('quiz')" id="tab-quiz" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer shrink-0">
                         <span>📝</span>
-                        <span>Trắc nghiệm</span>
+                        <span>Bài tập (6–10)</span>
+                    </button>
+                    <button onclick="switchMainTab('school_exam')" id="tab-school-exam" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5 cursor-pointer shrink-0">
+                        <span>🏫</span>
+                        <span>Đề các trường &amp; Sở</span>
                     </button>
                     <button onclick="switchMainTab('theory')" id="tab-theory" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5 cursor-pointer shrink-0">
                         <span>📖</span>
                         <span>Lý thuyết (6–10)</span>
                     </button>
+                    <button onclick="handleMockExamEntryClick()" id="tab-mock-exam" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 transition flex items-center gap-1.5 cursor-pointer shrink-0">
+                        <span id="nav-mock-lock-icon">🎯</span>
+                        <span>Trộn đề &amp; Thi thử</span>
+                        <span id="nav-mock-vip-badge" class="px-1.5 py-0.2 rounded bg-emerald-500 text-white text-[9px] font-black uppercase">PRO</span>
+                    </button>
+                </div>
                     <button onclick="handleMockExamEntryClick()" id="tab-mock-exam" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 transition flex items-center gap-1.5 cursor-pointer shrink-0">
     <span id="nav-mock-lock-icon">🎯</span>
     <span>Trộn đề &amp; Thi thử</span>
@@ -400,25 +409,25 @@
     <!-- MAIN SECTION 1: QUIZ WORKSPACE                                        -->
     <!-- ===================================================================== -->
     <main id="quiz-workspace" class="flex-1 max-w-7xl w-full mx-auto px-3 md:px-4 py-3 md:py-6 grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
-        <div class="lg:col-span-12 bg-white/95 p-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
-    <div class="flex-1">
-        <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">1. Chọn Trường THPT / Đơn vị</label>
-        <select id="select-school" onchange="onSchoolChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs md:text-sm font-bold text-slate-800">
-            <option value="">-- Đang tải danh sách trường... --</option>
-        </select>
-    </div>
-    <div class="flex-1">
-        <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">2. Chọn Đề thi của trường</label>
-        <select id="select-exam" onchange="onExamChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs md:text-sm font-bold text-indigo-700">
-            <option value="">-- Chọn đề thi --</option>
-        </select>
-    </div>
-    <div class="flex items-end">
-        <button onclick="loadMixedExamFromAllSchools()" class="w-full md:w-auto px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow-xs cursor-pointer">
-            🎲 Trộn ngẫu nhiên từ nhiều trường
-        </button>
-    </div>
-</div>
+<div id="school-exam-selector-bar" class="hidden lg:col-span-12 bg-white/95 p-3.5 rounded-2xl border border-indigo-200 shadow-xs flex-col md:flex-row items-stretch md:items-center gap-2.5">
+            <div class="flex-1">
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">1. Chọn Trường THPT / Đơn vị</label>
+                <select id="select-school" onchange="onSchoolChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs md:text-sm font-bold text-slate-800">
+                    <option value="">-- Đang tải danh sách trường... --</option>
+                </select>
+            </div>
+            <div class="flex-1">
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">2. Chọn Đề thi của trường</label>
+                <select id="select-exam" onchange="onExamChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs md:text-sm font-bold text-indigo-700">
+                    <option value="">-- Chọn đề thi --</option>
+                </select>
+            </div>
+            <div class="flex items-end">
+                <button onclick="loadMixedExamFromAllSchools()" class="w-full md:w-auto px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow-xs cursor-pointer">
+                    🎲 Trộn ngẫu nhiên từ nhiều trường
+                </button>
+            </div>
+        </div>
 
         <!-- Left Column: Question Area -->
         <div class="lg:col-span-8 flex flex-col">       
@@ -2415,7 +2424,7 @@
 let CURRENT_LOADED_QUESTIONS = [];
 let CURRENT_EXAM_META = null;
 
-// 1. Tải mục lục trường & đề ngay khi mở web
+// 1. Tải mục lục trường & đề (chỉ đổ vào dropdown, chưa nạp đè vào bài tập 6-10)
 async function initMultiSchoolCatalog() {
     try {
         const res = await fetch('data/catalog.json?v=' + Date.now());
@@ -2423,51 +2432,44 @@ async function initMultiSchoolCatalog() {
         SCHOOL_CATALOG = data.schools || [];
 
         const schoolSel = document.getElementById('select-school');
-        schoolSel.innerHTML = SCHOOL_CATALOG.map((s, idx) =>
-            `<option value="${idx}">${s.schoolName} (${s.exams.length} đề)</option>`
-        ).join('');
+        if (schoolSel) {
+            schoolSel.innerHTML = SCHOOL_CATALOG.map((s, idx) =>
+                `<option value="${idx}">${s.schoolName} (${s.exams.length} đề)</option>`
+            ).join('');
+        }
 
         if (SCHOOL_CATALOG.length > 0) {
-            onSchoolChange();
+            populateExamDropdownOnly();
         }
     } catch (err) {
         console.warn('Chưa tìm thấy data/catalog.json, dùng dữ liệu mặc định trong file.');
     }
 }
 
-// 2. Khi đổi trường -> cập nhật danh sách đề của trường đó
-function onSchoolChange() {
-    const sIdx = document.getElementById('select-school').value;
+function populateExamDropdownOnly() {
+    const sIdx = document.getElementById('select-school')?.value;
     const school = SCHOOL_CATALOG[sIdx];
     const examSel = document.getElementById('select-exam');
-    if (!school) return;
+    if (!school || !examSel) return;
 
-    examSel.innerHTML = school.exams.map((ex, idx) =>
+    examSel.innerHTML = school.exams.map((ex) =>
         `<option value="${ex.file}">${ex.title} (${ex.questionCount} câu • ${ex.duration}p)</option>`
     ).join('');
-
+}
+// 2. Khi đổi trường -> cập nhật danh sách đề và nạp đề đầu tiên của trường đó
+function onSchoolChange() {
+    populateExamDropdownOnly();
     onExamChange();
 }
 
-// 3. Khi chọn đề -> fetch đúng file JSON của đề đó và nạp vào giao diện làm bài
-async function onExamChange() {
-    const filePath = document.getElementById('select-exam').value;
-    if (!filePath) return;
-
-    try {
-        const res = await fetch(filePath + '?v=' + Date.now());
-        const examData = await res.json();
-        CURRENT_EXAM_META = examData;
-        CURRENT_LOADED_QUESTIONS = examData.questions || [];
-
-        // Cập nhật lại bộ câu hỏi đang làm
-        userAnswers = {};
-        const shuffleQ = document.getElementById('chk-shuffle')?.checked || false;
-        allPreparedQuestions = buildPreparedQuestions(shuffleQ);
-        applyFilters(true);
-    } catch (err) {
-        alert('Không tải được file đề: ' + filePath);
+// 3. Lấy đúng kho câu hỏi theo chế độ đang đứng (Bài tập 6-10 vs Đề trường/Sở)
+function getActiveQuestionPool() {
+    if (mainTab === 'school_exam') {
+        return [...CURRENT_LOADED_QUESTIONS];
     }
+    // Khi ở chế độ Bài tập 6–10: trả về đủ 142 câu (Bài 6 miễn phí + Bài 7–10 giải mã)
+    const premiumQuestions = _decodeVault(_ENCRYPTED_PREMIUM_BLOB) || [];
+    return [...FREE_QUESTIONS_B6, ...premiumQuestions];
 }
 
 // 4. Trộn đề tổng hợp ngẫu nhiên từ tất cả các trường đang có
@@ -3393,30 +3395,80 @@ else if (answeredSubCount === qObj.items.length) {
         }
 
         function switchMainTab(tab) {
-            mainTab = tab;
-            const quizWs = document.getElementById('quiz-workspace');
-            const theoryWs = document.getElementById('theory-workspace');
-            const filterBar = document.getElementById('quiz-filter-bar');
-            const trapWrapper = document.getElementById('trap-toggle-wrapper');
-            const tabQuizBtn = document.getElementById('tab-quiz');
-            const tabTheoryBtn = document.getElementById('tab-theory');
+    const prevTab = mainTab;
+    mainTab = tab;
 
-            if (tab === 'quiz') {
-                quizWs.classList.remove('hidden');
-                theoryWs.classList.add('hidden');
-                filterBar.classList.remove('hidden');
-                trapWrapper.classList.remove('hidden');
-                tabQuizBtn.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer shrink-0";
-                tabTheoryBtn.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5 cursor-pointer shrink-0";
-            } else {
-                quizWs.classList.add('hidden');
-                theoryWs.classList.remove('hidden');
-                filterBar.classList.add('hidden');
-                trapWrapper.classList.add('hidden');
-                tabTheoryBtn.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer shrink-0";
-                tabQuizBtn.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5 cursor-pointer shrink-0";
-            }
+    const quizWs = document.getElementById('quiz-workspace');
+    const theoryWs = document.getElementById('theory-workspace');
+    const filterBar = document.getElementById('quiz-filter-bar');
+    const trapWrapper = document.getElementById('trap-toggle-wrapper');
+    const schoolBar = document.getElementById('school-exam-selector-bar');
+
+    const tabQuizBtn = document.getElementById('tab-quiz');
+    const tabSchoolBtn = document.getElementById('tab-school-exam');
+    const tabTheoryBtn = document.getElementById('tab-theory');
+
+    const activeCls = "px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer shrink-0";
+    const inactiveCls = "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5 cursor-pointer shrink-0";
+
+    if (tabQuizBtn) tabQuizBtn.className = tab === 'quiz' ? activeCls : inactiveCls;
+    if (tabSchoolBtn) tabSchoolBtn.className = tab === 'school_exam' ? activeCls : inactiveCls;
+    if (tabTheoryBtn) tabTheoryBtn.className = tab === 'theory' ? activeCls : inactiveCls;
+
+    if (tab === 'theory') {
+        quizWs.classList.add('hidden');
+        theoryWs.classList.remove('hidden');
+        filterBar.classList.add('hidden');
+        trapWrapper.classList.add('hidden');
+        if (schoolBar) {
+            schoolBar.classList.add('hidden');
+            schoolBar.classList.remove('flex');
         }
+        return;
+    }
+
+    // Hiển thị không gian làm bài (dùng chung layout câu hỏi + bảng số câu)
+    quizWs.classList.remove('hidden');
+    theoryWs.classList.add('hidden');
+
+    if (tab === 'school_exam') {
+        // Giao diện Đề các trường & Sở: Hiện khung chọn trường/đề, ẩn bộ lọc Bài 6-10
+        if (schoolBar) {
+            schoolBar.classList.remove('hidden');
+            schoolBar.classList.add('flex');
+        }
+        filterBar.classList.add('hidden');
+        trapWrapper.classList.add('hidden');
+
+        // Reset bộ lọc bài/bẫy để không lọc nhầm câu hỏi của đề trường
+        lessonFilter = 'all';
+        typeFilter = 'all';
+        trapOnly = false;
+        srsOnlyMode = false;
+
+        if (CURRENT_LOADED_QUESTIONS.length === 0 && SCHOOL_CATALOG.length > 0) {
+            onExamChange();
+        } else if (prevTab !== 'school_exam') {
+            const shuffleQ = document.getElementById('chk-shuffle')?.checked || false;
+            allPreparedQuestions = buildPreparedQuestions(shuffleQ);
+            applyFilters(true);
+        }
+    } else {
+        // Giao diện Bài tập 6-10: Ẩn khung chọn trường/đề, hiện lại bộ lọc Bài 6-10
+        if (schoolBar) {
+            schoolBar.classList.add('hidden');
+            schoolBar.classList.remove('flex');
+        }
+        filterBar.classList.remove('hidden');
+        trapWrapper.classList.remove('hidden');
+
+        if (prevTab !== 'quiz') {
+            const shuffleQ = document.getElementById('chk-shuffle')?.checked || false;
+            allPreparedQuestions = buildPreparedQuestions(shuffleQ);
+            applyFilters(true);
+        }
+    }
+}
 
         function practiceLesson(lessonNum) {
             if (lessonNum > 6 && !_verifyIntegrity()) {
@@ -3440,22 +3492,32 @@ else if (answeredSubCount === qObj.items.length) {
         }
 
         function setLessonFilter(lesson) {
-            if (lesson !== 'all' && lesson > 6 && !_verifyIntegrity()) {
-                openUnlockModal();
-                return;
-            }
-            lessonFilter = lesson;
-            ['all', 6, 7, 8, 9, 10].forEach(l => {
-                const btn = document.getElementById(`lf-${l}`);
-                if (!btn) return;
-                if (l === lesson) {
-                    btn.className = "px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white shrink-0 cursor-pointer";
-                } else {
-                    btn.className = "px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer flex items-center gap-1";
-                }
-            });
-            applyFilters(true);
+    if (lesson !== 'all' && lesson > 6 && !_verifyIntegrity()) {
+        openUnlockModal();
+        return;
+    }
+    // Nếu đang ở tab Đề trường mà bấm chọn Bài 6..10 thì tự chuyển về tab Bài tập (6-10)
+    if (mainTab !== 'quiz') {
+        switchMainTab('quiz');
+    }
+    lessonFilter = lesson;
+    ['all', 6, 7, 8, 9, 10].forEach(l => {
+        const btn = document.getElementById(`lf-${l}`);
+        if (!btn) return;
+        if (l === lesson) {
+            btn.className = "px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white shrink-0 cursor-pointer";
+        } else {
+            btn.className = "px-3 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer flex items-center gap-1";
         }
+    });
+    const summaryEl = document.getElementById('active-filter-summary');
+    if (summaryEl) {
+        const lText = lesson === 'all' ? 'Tất cả' : `Bài ${lesson}`;
+        const tText = typeFilter === 'all' ? 'Mọi dạng' : `Dạng ${typeFilter}`;
+        summaryEl.textContent = `${lText} • ${tText}`;
+    }
+    applyFilters(true);
+}
 
         function setTypeFilter(type) {
             typeFilter = type;

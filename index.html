@@ -337,10 +337,7 @@
                         <span>📝</span>
                         <span>Bài tập (6–10)</span>
                     </button>
-                    <button onclick="switchMainTab('school_exam')" id="tab-school-exam" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5 cursor-pointer shrink-0">
-                        <span>🏫</span>
-                        <span>Đề các trường &amp; Sở</span>
-                    </button>
+                    
                     <button onclick="switchMainTab('theory')" id="tab-theory" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5 cursor-pointer shrink-0">
                         <span>📖</span>
                         <span>Lý thuyết (6–10)</span>
@@ -404,25 +401,6 @@
     <!-- MAIN SECTION 1: QUIZ WORKSPACE                                        -->
     <!-- ===================================================================== -->
     <main id="quiz-workspace" class="flex-1 max-w-7xl w-full mx-auto px-3 md:px-4 py-3 md:py-6 grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
-<div id="school-exam-selector-bar" class="hidden lg:col-span-12 bg-white/95 p-3.5 rounded-2xl border border-indigo-200 shadow-xs flex-col md:flex-row items-stretch md:items-center gap-2.5">
-            <div class="flex-1">
-                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">1. Chọn Trường THPT / Đơn vị</label>
-                <select id="select-school" onchange="onSchoolChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs md:text-sm font-bold text-slate-800">
-                    <option value="">-- Đang tải danh sách trường... --</option>
-                </select>
-            </div>
-            <div class="flex-1">
-                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">2. Chọn Đề thi của trường</label>
-                <select id="select-exam" onchange="onExamChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs md:text-sm font-bold text-indigo-700">
-                    <option value="">-- Chọn đề thi --</option>
-                </select>
-            </div>
-            <div class="flex items-end">
-                <button onclick="loadMixedExamFromAllSchools()" class="w-full md:w-auto px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow-xs cursor-pointer">
-                    🎲 Trộn ngẫu nhiên từ nhiều trường
-                </button>
-            </div>
-        </div>
 
         <!-- Left Column: Question Area -->
         <div class="lg:col-span-8 flex flex-col">       
@@ -1337,6 +1315,21 @@
                 <h4 class="font-bold text-slate-800 mb-2.5 flex items-center gap-1.5 text-sm">
                     <span>✨</span> Các tính năng hiện có & Tác dụng:
                 </h4>
+                <li class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-100">
+    <span class="font-bold text-indigo-700">
+        🎯 Tạo đề thi từ ngân hàng câu hỏi:
+    </span>
+    <span class="text-slate-600">
+        Không còn cần chọn trường hoặc đề thi có sẵn. Hệ thống tự động lấy câu hỏi từ ngân hàng dữ liệu Tin học 12 HK1 để tạo một đề thi mới theo ma trận kiến thức và mức độ nhận thức. Mỗi lần tạo đề, hệ thống sẽ chọn và trộn câu hỏi ngẫu nhiên, giúp hạn chế việc lặp lại cùng một đề.
+    </span>
+    <ul class="mt-2 ml-4 list-disc space-y-1 text-slate-600">
+        <li>Đề gồm 24 câu trắc nghiệm nhiều lựa chọn (D1) và 4 câu Đúng/Sai (D2).</li>
+        <li>Thời gian làm bài: 45 phút.</li>
+        <li>Câu hỏi được lựa chọn theo bài học và mức độ nhận thức trong ma trận đề.</li>
+        <li>Đáp án và kết quả được tổng hợp sau khi nộp bài.</li>
+        <li>Mỗi lượt tạo đề sẽ có cách kết hợp câu hỏi khác nhau từ ngân hàng.</li>
+    </ul>
+</li>
                 <ul class="space-y-2.5 text-xs sm:text-[13px]">
                     <li class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                         <span class="font-bold text-indigo-700">📚 Ngân hàng câu hỏi & Đề trường:</span>
@@ -3559,6 +3552,10 @@ function restoreSessionAnswers() {
         }
 
         function switchMainTab(tab) {
+            // Vô hiệu hóa tab đề trường cũ
+if (tab === 'school_exam') {
+    tab = 'quiz';
+}
     const prevTab = mainTab;
     mainTab = tab;
 
@@ -3569,14 +3566,14 @@ function restoreSessionAnswers() {
     const schoolBar = document.getElementById('school-exam-selector-bar');
 
     const tabQuizBtn = document.getElementById('tab-quiz');
-    const tabSchoolBtn = document.getElementById('tab-school-exam');
+    
     const tabTheoryBtn = document.getElementById('tab-theory');
 
     const activeCls = "px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer shrink-0";
     const inactiveCls = "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5 cursor-pointer shrink-0";
 
     if (tabQuizBtn) tabQuizBtn.className = tab === 'quiz' ? activeCls : inactiveCls;
-    if (tabSchoolBtn) tabSchoolBtn.className = tab === 'school_exam' ? activeCls : inactiveCls;
+    
     if (tabTheoryBtn) tabTheoryBtn.className = tab === 'theory' ? activeCls : inactiveCls;
 
     if (tab === 'theory') {
@@ -7089,26 +7086,7 @@ renderSingleQuestion = function() {
             loadSavedPlaylist();
             loadYouTubeIframeAPI();
 
-            await initMultiSchoolCatalog();
-
-            // Nếu trước khi F5 người dùng đang ở tab Đề các trường & Sở thì tự mở lại đúng trường & đề đó
-            try {
-                const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
-                const store = raw ? JSON.parse(raw) : {};
-                if (store.lastMainTab === 'school_exam' && SCHOOL_CATALOG.length > 0) {
-                    const schoolSel = document.getElementById('select-school');
-                    const examSel = document.getElementById('select-exam');
-                    if (schoolSel && store.lastSchoolIdx) {
-                        schoolSel.value = store.lastSchoolIdx;
-                        populateExamDropdownOnly();
-                    }
-                    if (examSel && store.lastExamFile) {
-                        examSel.value = store.lastExamFile;
-                    }
-                    switchMainTab('school_exam');
-                    await onExamChange(true);
-                }
-            } catch (e) {}
+            
         }
 
         bootAppWithSavedSession();

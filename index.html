@@ -2467,7 +2467,8 @@ function getActiveQuestionPool() {
 }
 
 // Hàm tải đề khi người dùng chọn trường hoặc chọn đề trong dropdown
-async function onExamChange() {
+// Hàm tải đề khi người dùng chọn trường hoặc chọn đề
+async function onExamChange(isRestoring = false) {
     const examFile = document.getElementById('select-exam')?.value;
     if (!examFile) return;
     try {
@@ -2478,14 +2479,47 @@ async function onExamChange() {
         userAnswers = {};
         const shuffleQ = document.getElementById('chk-shuffle')?.checked || false;
         allPreparedQuestions = buildPreparedQuestions(shuffleQ);
+
+        // Khôi phục tiến trình của đề này nếu đã làm trước đó
+        restoreStudyProgress();
+        if (!isRestoring) saveStudyProgress();
+
         applyFilters(true);
     } catch (err) {
         console.error('Lỗi tải tệp đề thi:', err);
-        CURRENT_LOADED_QUESTIONS = [];
-        allPreparedQuestions = [];
+    }
+}
+
+// Khởi chạy ứng dụng và tự động khôi phục phiên làm bài trước khi F5
+async function initAppWithProgress() {
+    if (typeof initSchoolSelector === 'function') {
+        await initSchoolSelector();
+    }
+
+    const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+    const store = raw ? JSON.parse(raw) : {};
+
+    if (store.lastMainTab === 'school_exam') {
+        switchMainTab('school_exam');
+        const schoolEl = document.getElementById('select-school');
+        const examEl = document.getElementById('select-exam');
+        if (schoolEl && store.lastSchoolId) {
+            schoolEl.value = store.lastSchoolId;
+            if (typeof onSchoolChange === 'function') onSchoolChange();
+        }
+        if (examEl && store.lastExamFile) {
+            examEl.value = store.lastExamFile;
+        }
+        await onExamChange(true);
+    } else {
+        allPreparedQuestions = buildPreparedQuestions(false);
+        restoreStudyProgress();
         applyFilters(true);
     }
 }
+
+// Chạy ngay khi script tải xong
+initAppWithProgress();
 
 // 4. Trộn đề tổng hợp ngẫu nhiên từ tất cả các trường đang có
 async function loadMixedExamFromAllSchools() {
@@ -2686,6 +2720,76 @@ async function loadMixedExamFromAllSchools() {
         let filteredQuestions = [];
         let currentIndex = 0;
         let userAnswers = {};
+        const PROGRESS_STORAGE_KEY = 'tin12_study_progress_v2';
+
+// Tạo khóa định danh duy nhất cho phiên làm bài hiện tại (Bài tập 6-10 hoặc từng tệp đề trường/Sở)
+function getCurrentSessionKey() {
+    if (mainTab === 'school_exam') {
+        const examFile = document.getElementById('select-exam')?.value || 'mixed_exam';
+        return 'school_' + examFile;
+    }
+    return 'quiz_6_10';
+}
+
+// Lưu toàn bộ tiến trình hiện tại vào localStorage
+function saveStudyProgress() {
+    try {
+        const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+        const store = raw ? JSON.parse(raw) : { sessions: {} };
+
+        const sessionKey = getCurrentSessionKey();
+        // Lưu kèm thứ tự đảo đáp án để khi F5 không bị lệch A/B/C/D
+        const optionOrderMap = {};
+        (allPreparedQuestions || []).forEach(q => {
+            if (q.optionOrder) optionOrderMap[q.id] = q.optionOrder;
+        });
+
+        store.lastMainTab = mainTab;
+        store.lastSchoolId = document.getElementById('select-school')?.value || '';
+        store.lastExamFile = document.getElementById('select-exam')?.value || '';
+        store.sessions[sessionKey] = {
+            userAnswers: userAnswers,
+            currentIndex: currentIndex || 0,
+            optionOrderMap: optionOrderMap,
+            updatedAt: Date.now()
+        };
+
+        localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(store));
+    } catch (e) {
+        console.warn('Không thể lưu tiến trình:', e);
+    }
+}
+
+// Khôi phục tiến trình của phiên hiện tại từ localStorage
+function restoreStudyProgress() {
+    try {
+        const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+        if (!raw) return false;
+        const store = JSON.parse(raw);
+        const sessionKey = getCurrentSessionKey();
+        const saved = store.sessions && store.sessions[sessionKey];
+        if (!saved) return false;
+
+        userAnswers = saved.userAnswers || {};
+        currentIndex = saved.currentIndex || 0;
+
+        // Khôi phục đúng thứ tự phương án A/B/C/D đã đảo trước khi F5
+        if (saved.optionOrderMap && Array.isArray(allPreparedQuestions)) {
+            allPreparedQuestions.forEach(q => {
+                const order = saved.optionOrderMap[q.id];
+                if (Array.isArray(order) && Array.isArray(q.rawOptions)) {
+                    q.optionOrder = order;
+                    q.options = order.map(i => q.rawOptions[i]);
+                    q.correctIndex = order.indexOf(q.rawCorrectIndex);
+                }
+            });
+        }
+        return true;
+    } catch (e) {
+        console.warn('Không thể khôi phục tiến trình:', e);
+        return false;
+    }
+}
         let viewMode = 'single';
         let mainTab = 'quiz';
         let lessonFilter = 'all';
@@ -2737,6 +2841,26 @@ async function loadMixedExamFromAllSchools() {
         }
 
                 function buildPreparedQuestions(shuffleQOrder = false) {
+                    // Bên trong vòng map của buildPreparedQuestions:
+const rawOptions = [...(q.options || [])];
+const rawCorrectIndex = q.correctIndex;
+let optionOrder = rawOptions.map((_, idx) => idx);
+
+if (q.type !== 'tf' && shuffleOpt && rawOptions.length > 1) {
+    optionOrder = shuffleArray(optionOrder);
+}
+
+const finalOptions = optionOrder.map(i => rawOptions[i]);
+const finalCorrectIndex = optionOrder.indexOf(rawCorrectIndex);
+
+return {
+    ...q,
+    rawOptions,
+    rawCorrectIndex,
+    optionOrder,
+    options: finalOptions,
+    correctIndex: finalCorrectIndex
+};
             const pool = getActiveQuestionPool();
             let processed = pool.map(q => {
                 if (q.type === 'D1') {
@@ -3267,6 +3391,7 @@ async function loadMixedExamFromAllSchools() {
             const qObj = (standaloneExamActive ? filteredQuestions : allPreparedQuestions).find(item => item.id === qId);
             const origChoice = (qObj && Array.isArray(qObj.origIndices)) ? qObj.origIndices[selectedIdx] : selectedIdx;
             userAnswers[qId] = origChoice;
+            saveStudyProgress();
             const isCorrect = qObj ? selectedIdx === qObj.correct : false;
             if (!standaloneExamActive) {
                 recordAnswerOutcome(qId, isCorrect);
@@ -3294,6 +3419,7 @@ async function loadMixedExamFromAllSchools() {
                 ? qObj.items[itemIdx].origIdx
                 : itemIdx;
             userAnswers[qId][origKey] = val;
+            saveStudyProgress();
             if (qObj && !standaloneExamActive) {
                 const subCorrect = val === qObj.items[itemIdx].answer;
                 const answeredSubCount = qObj.items.filter((it, idx) => {
@@ -3598,6 +3724,7 @@ else if (answeredSubCount === qObj.items.length) {
             const shuffleQ = document.getElementById('chk-shuffle').checked;
             userAnswers = {};
             currentStreak = 0;
+            saveStudyProgress();
             updateStreakUI(false);
             saveStudyProgress();
             allPreparedQuestions = buildPreparedQuestions(shuffleQ);
@@ -5031,6 +5158,7 @@ else if (answeredSubCount === qObj.items.length) {
                 if (st === 'unanswered' || st === 'partial') {
                     if (viewMode === 'all') setMode('single');
                     currentIndex = idx;
+                    saveStudyProgress();
                     renderSingleQuestion();
                     renderPalette();
                     return;

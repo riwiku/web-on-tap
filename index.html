@@ -206,7 +206,21 @@
             pointer-events: none;
             display: none;
         }
-    </style>
+    
+/* Matrix exam selection states: clear contrast without revealing correctness */
+.exam-room-active .option-btn:focus-visible,
+.exam-room-active .d2-item-card button:focus-visible {
+    outline: 3px solid #f59e0b;
+    outline-offset: 3px;
+}
+.exam-room-active #options-container .html-tag {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.exam-room-active #q-text {
+    overflow-wrap: anywhere;
+}
+</style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col pb-16">
     <!-- Video hình nền động toàn trang -->
@@ -1452,24 +1466,25 @@
 
         // Hàm định dạng thẻ HTML trong câu hỏi/đáp án
         function formatHtmlText(str) {
-            if (!str) return '';
-            return String(str).replace(/<([a-zA-Z0-9\/-]+)>/g, (match, tag) => {
-                const allowed = ['b', '/b', 'i', '/i', 'u', '/u', 'sup', '/sup', 'sub', '/sub', 'br', 'code', '/code', 'strong', '/strong'];
-                if (allowed.includes(tag.toLowerCase())) return match;
-                return `<code class="html-tag">&lt;${tag}&gt;</code>`;
+            if (str === undefined || str === null || str === '') return '';
+
+            // Nội dung ngân hàng có nhiều ví dụ HTML (img, input, form, table...).
+            // Chỉ giữ lại một nhóm thẻ định dạng văn bản đơn giản; mọi thẻ HTML
+            // còn lại phải hiển thị như mã nguồn, tuyệt đối không được trình duyệt thực thi.
+            const allowedTags = /^(?:<\/?(?:b|strong|i|em|u|sup|sub|br|code)\s*\/?\s*>)$/i;
+            const escapeTag = (tag) => tag
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+
+            return String(str).replace(/<\/?[a-z][^<>]*>/gi, (tag) => {
+                if (allowedTags.test(tag)) return tag;
+                return `<code class="html-tag inline-code-tag">${escapeTag(tag)}</code>`;
             });
         }
 
-        // Khai báo dự phòng nếu bạn cắt bỏ phần dữ liệu câu hỏi trong file gửi đi
-        if (typeof FREE_QUESTIONS_B6 === 'undefined') {
-            window.FREE_QUESTIONS_B6 = [];
-        }
-        if (typeof _ENCRYPTED_PREMIUM_BLOB === 'undefined') {
-            window._ENCRYPTED_PREMIUM_BLOB = '';
-        }
-        if (typeof _ENCRYPTED_THEORY_BLOB === 'undefined') {
-            window._ENCRYPTED_THEORY_BLOB = '';
-        }
+        
         // =========================================================================
         // 0. CẤU HÌNH THANH TOÁN SEPAY & APPS SCRIPT (CHỈNH THÔNG TIN CỦA BẠN)
         // =========================================================================
@@ -3204,7 +3219,7 @@ function restoreSessionAnswers() {
                     if (isAnswered) {
                         cardBorder = isCorrect ? "border-emerald-300 bg-emerald-50/30" : "border-rose-300 bg-rose-50/30";
                     }
-                    itemCard.className = `rounded-xl border-2 p-4 transition ${cardBorder}`;
+                    itemCard.className = `d2-item-card rounded-xl border-2 p-4 transition ${cardBorder}`;
 
                     const disableD2 = isAnswered || standaloneExamLocked;
                     const trueBtnClass = !isAnswered
@@ -6533,100 +6548,184 @@ function matrixGenerateExam() {
 
 const matrixOriginalRenderSingleQuestion = renderSingleQuestion;
 
+// Render riêng trong phòng thi: không dùng màu/biểu tượng đúng-sai của chế độ ôn tập.
 renderSingleQuestion = function() {
+    if (!MATRIX_EXAM_ACTIVE || standaloneExamLocked) {
+        matrixOriginalRenderSingleQuestion();
+        return;
+    }
 
-    matrixOriginalRenderSingleQuestion();
-
-    if (!MATRIX_EXAM_ACTIVE || standaloneExamLocked) return;
+    if (!filteredQuestions.length) {
+        matrixOriginalRenderSingleQuestion();
+        return;
+    }
 
     const q = filteredQuestions[currentIndex];
-
     if (!q) return;
 
-    // Không hiển thị trạng thái đúng/sai trước khi nộp
+    const labels = ['a', 'b', 'c', 'd'];
+    const isD1 = q.type === 'D1';
+
+    qBadge.textContent = `Câu ${currentIndex + 1} / ${filteredQuestions.length}`;
+    qLessonTag.textContent = `Bài ${q.lesson}`;
+    qTypeTag.textContent = isD1
+        ? `Dạng D1 • Câu gốc ${q.origNum}`
+        : `Dạng D2 (Đúng/Sai) • Câu gốc ${q.origNum}`;
+    qText.innerHTML = formatHtmlText(q.question || '');
     qStatusTag.classList.add('hidden');
+    qTrapBadge.classList.add('hidden');
+    qTrapNote.classList.add('hidden');
+    explanationBox.classList.add('hidden');
+    optionsContainer.innerHTML = '';
 
-    if (q.type === 'D1') {
-
-        explanationBox.classList.add('hidden');
-
-        const buttons = optionsContainer.querySelectorAll('.option-btn');
-
-        buttons.forEach((button, index) => {
-
-            const selected = userAnswers[q.id] === index;
-
-            button.disabled = false;
-
-            button.className =
-                'option-btn w-full text-left p-4 rounded-xl border-2 font-medium text-sm md:text-base flex items-center justify-between gap-3 ' +
-                (
-                    selected
-                    ? 'border-indigo-500 bg-indigo-50 text-indigo-900'
-                    : 'border-slate-200 bg-white hover:border-indigo-400 text-slate-700'
-                );
-
-            const icon = button.querySelector('span.w-6.h-6');
-
-            if (icon) icon.remove();
-
-            button.onclick = () => handleSelectD1(q.id, index);
+    if (isD1) {
+        const selectedIndex = userAnswers[q.id];
+        q.options.forEach((optionText, index) => {
+            const selected = selectedIndex === index;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = [
+                'option-btn w-full text-left p-4 rounded-xl border-2 font-semibold',
+                'text-sm md:text-base flex items-center justify-between gap-3 transition-all duration-150',
+                selected
+                    ? 'border-indigo-700 bg-indigo-600 text-white shadow-lg ring-2 ring-indigo-300'
+                    : 'border-slate-300 bg-white/95 text-slate-800 hover:border-indigo-500 hover:bg-indigo-50'
+            ].join(' ');
+            button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+            button.innerHTML = `
+                <span class="flex items-start gap-3 min-w-0">
+                    <span class="shrink-0 font-extrabold ${selected ? 'text-white' : 'text-indigo-700'}">${OPTION_LABELS[index]}.</span>
+                    <span class="min-w-0">${formatHtmlText(optionText)}</span>
+                </span>
+                ${selected ? '<span class="shrink-0 rounded-full bg-white text-indigo-700 px-2 py-1 text-[11px] font-black">ĐÃ CHỌN</span>' : ''}
+            `;
+            button.addEventListener('click', (event) => { event.stopPropagation(); handleSelectD1(q.id, index); });
+            optionsContainer.appendChild(button);
         });
-
     } else {
+        const saved = userAnswers[q.id] || {};
+        q.items.forEach((item, index) => {
+            const key = item.origIdx !== undefined ? item.origIdx : index;
+            const selectedValue = saved[key];
+            const card = document.createElement('div');
+            card.className = 'd2-item-card rounded-xl border-2 p-4 md:p-4 transition-all duration-150 ' +
+                (selectedValue !== undefined
+                    ? 'border-indigo-500 bg-indigo-50/90 shadow-sm'
+                    : 'border-slate-300 bg-white/95');
+            card.dataset.questionId = q.id;
+            card.dataset.itemKey = String(key);
 
-        const cards = optionsContainer.querySelectorAll('.d2-item-card');
+            const row = document.createElement('div');
+            row.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3';
 
-        cards.forEach((card, index) => {
+            const statement = document.createElement('div');
+            statement.className = 'text-sm md:text-base text-slate-800 leading-relaxed flex items-start gap-2 min-w-0';
+            const label = document.createElement('span');
+            label.className = 'font-extrabold text-indigo-700 shrink-0';
+            label.textContent = `${labels[index] || index + 1})`;
+            const textSpan = document.createElement('span');
+            textSpan.innerHTML = formatHtmlText(item.text || '');
+            statement.append(label, textSpan);
 
-            const item = q.items[index];
-
-            const answer = userAnswers[q.id]?.[index];
-
-            card.className =
-                'd2-item-card rounded-xl border-2 p-4 transition ' +
-                'border-slate-200 bg-white';
-
-            const buttons = card.querySelectorAll('button');
-
-            buttons.forEach((button, buttonIndex) => {
-
-                const selected =
-                    answer !== undefined &&
-                    answer === (buttonIndex === 0);
-
-                button.disabled = false;
-
-                button.className =
-                    'px-3.5 py-1.5 rounded-lg border-2 text-xs font-semibold transition ' +
-                    (
-                        selected
-                        ? 'border-indigo-600 bg-indigo-600 text-white'
-                        : 'border-slate-300 bg-white text-slate-700 hover:border-indigo-400'
-                    );
-
-                button.onclick = () => {
-                    handleSelectD2(
-                        q.id,
-                        index,
-                        buttonIndex === 0
-                    );
-                };
-            });
-
-            // Không để lộ lời giải khi đang thi
-            card.querySelectorAll('div').forEach(el => {
-                if (
-                    el.classList.contains('mt-3') &&
-                    el.classList.contains('pt-2.5')
-                ) {
-                    el.remove();
+            const controls = document.createElement('div');
+            controls.className = 'flex items-center gap-2 shrink-0 self-end sm:self-center';
+            [true, false].forEach(value => {
+                const chosen = selectedValue === value;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = value ? 'Đúng' : 'Sai';
+                button.className = 'min-w-[66px] px-3.5 py-2 rounded-lg border-2 text-xs md:text-sm font-bold transition-all ' +
+                    (chosen
+                        ? 'border-indigo-700 bg-indigo-600 text-white shadow-md ring-2 ring-indigo-200'
+                        : 'border-slate-300 bg-white text-slate-700 hover:border-indigo-500 hover:bg-indigo-50');
+                button.setAttribute('aria-pressed', chosen ? 'true' : 'false');
+                if (chosen) {
+                    const marker = document.createElement('span');
+                    marker.className = 'ml-1 text-[10px]';
+                    marker.textContent = '✓';
+                    button.appendChild(marker);
                 }
+                button.addEventListener('click', (event) => { event.stopPropagation(); handleSelectD2(q.id, index, value); });
+                controls.appendChild(button);
             });
+
+            row.append(statement, controls);
+            card.appendChild(row);
+            optionsContainer.appendChild(card);
         });
+    }
+
+    if (typeof updateBookmarkButtonUI === 'function') updateBookmarkButtonUI(q);
+    btnPrev.disabled = currentIndex === 0;
+    btnNext.disabled = currentIndex === filteredQuestions.length - 1;
+};
+
+// Phiếu trả lời trong lúc thi chỉ phân biệt: chưa làm / đã làm / câu đang xem.
+// Tuyệt đối không dùng màu xanh-đỏ dựa trên đáp án đúng sai.
+// Không công bố số câu đúng/sai trong thanh thống kê khi đang làm bài.
+const matrixOriginalUpdateStats = updateStats;
+updateStats = function() {
+    matrixOriginalUpdateStats();
+    if (MATRIX_EXAM_ACTIVE && !standaloneExamLocked) {
+        const correctStat = document.getElementById('stat-correct');
+        const wrongStat = document.getElementById('stat-wrong');
+        if (correctStat) correctStat.textContent = '—';
+        if (wrongStat) wrongStat.textContent = '—';
     }
 };
 
+const matrixOriginalRenderPalette = renderPalette;
+renderPalette = function() {
+    matrixOriginalRenderPalette();
+    if (!MATRIX_EXAM_ACTIVE || standaloneExamLocked) return;
+
+    // Thay chú giải ôn tập Đúng/Sai bằng trạng thái trung tính trong phòng thi.
+    const paletteHeading = document.getElementById('palette-title');
+    const legend = paletteHeading && paletteHeading.parentElement
+        ? paletteHeading.parentElement.querySelector('div.flex.items-center.gap-2')
+        : null;
+    if (legend) {
+        legend.innerHTML = `
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></span>Đã trả lời</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>Đang xem</span>
+        `;
+    }
+    const wrongFilter = document.getElementById('pf-wrong');
+    if (wrongFilter) wrongFilter.classList.add('hidden');
+    const filterGrid = wrongFilter && wrongFilter.parentElement;
+    if (filterGrid) filterGrid.classList.replace('grid-cols-4', 'grid-cols-3');
+
+    const buttons = Array.from(questionGrid.children);
+    filteredQuestions.forEach((q, index) => {
+        const button = buttons[index];
+        if (!button) return;
+
+        let answered = false;
+        if (q.type === 'D1') {
+            answered = userAnswers[q.id] !== undefined && userAnswers[q.id] !== null;
+        } else {
+            const answers = userAnswers[q.id] || {};
+            answered = q.items.some((item, itemIndex) => {
+                const key = item.origIdx !== undefined ? item.origIdx : itemIndex;
+                return answers[key] !== undefined;
+            });
+        }
+
+        const bookmarked = button.querySelector('span');
+        button.className = [
+            'h-9 rounded-lg text-xs font-extrabold border-2 transition flex items-center justify-center relative',
+            'cursor-pointer',
+            answered
+                ? 'bg-sky-600 text-white border-sky-700 hover:bg-sky-700'
+                : 'bg-white/90 text-slate-700 border-slate-300 hover:bg-slate-100 hover:border-slate-500',
+            index === currentIndex && viewMode === 'single'
+                ? 'ring-2 ring-amber-400 ring-offset-2 ring-offset-white scale-[1.03]'
+                : ''
+        ].join(' ');
+        button.title = `Câu ${index + 1}: ${answered ? 'Đã trả lời' : 'Chưa trả lời'}${index === currentIndex ? ' • Đang xem' : ''}`;
+        if (bookmarked) bookmarked.className = 'absolute -top-1 -right-1 text-[9px] text-amber-300 drop-shadow';
+    });
+};
 
 // ---------------------------------------------------------
 // 10. ĐIỂM THI THEO THANG ĐIỂM CỦA WEBSITE GỐC
@@ -7049,7 +7148,8 @@ renderSingleQuestion = function() {
         const item = q.items[index];
         const buttons = card.querySelectorAll('button');
 
-        if (userAnswers[q.id]?.[index] !== undefined) return;
+        const itemKey = item.origIdx !== undefined ? item.origIdx : index;
+        if (userAnswers[q.id]?.[itemKey] !== undefined) return;
 
         const correctIndex = item.answer ? 0 : 1;
 

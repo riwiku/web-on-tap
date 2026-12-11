@@ -1379,7 +1379,61 @@
     <script>
     (function() {
         'use strict';
+// =========================================================================
+        // VÁ LỖI KHAI BÁO BIẾN DOM, TRẠNG THÁI & DỮ LIỆU MẶC ĐỊNH
+        // =========================================================================
+        let mainTab = 'quiz';
+        let viewMode = 'single';
+        let lessonFilter = 'all';
+        let typeFilter = 'all';
+        let trapOnly = false;
+        let paletteFilter = 'all';
+        let pendingModalAction = null;
 
+        // Tham chiếu các phần tử DOM chính
+        const qBadge = document.getElementById('q-badge');
+        const qLessonTag = document.getElementById('q-lesson-tag');
+        const qTypeTag = document.getElementById('q-type-tag');
+        const qTrapBadge = document.getElementById('q-trap-badge');
+        const qTrapNote = document.getElementById('q-trap-note');
+        const qTrapNoteText = document.getElementById('q-trap-note-text');
+        const qStatusTag = document.getElementById('q-status-tag');
+        const qText = document.getElementById('q-text');
+        const optionsContainer = document.getElementById('options-container');
+        const explanationBox = document.getElementById('explanation-box');
+        const expIcon = document.getElementById('exp-icon');
+        const expTitle = document.getElementById('exp-title');
+        const expText = document.getElementById('exp-text');
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+        const singleView = document.getElementById('single-view');
+        const allView = document.getElementById('all-view');
+        const questionGrid = document.getElementById('question-grid');
+        const confirmModal = document.getElementById('confirm-modal');
+        const sandboxModal = document.getElementById('sandbox-modal');
+        const sandboxEditor = document.getElementById('sandbox-editor');
+        const sandboxPreview = document.getElementById('sandbox-preview');
+
+        // Hàm định dạng thẻ HTML trong câu hỏi/đáp án
+        function formatHtmlText(str) {
+            if (!str) return '';
+            return String(str).replace(/<([a-zA-Z0-9\/-]+)>/g, (match, tag) => {
+                const allowed = ['b', '/b', 'i', '/i', 'u', '/u', 'sup', '/sup', 'sub', '/sub', 'br', 'code', '/code', 'strong', '/strong'];
+                if (allowed.includes(tag.toLowerCase())) return match;
+                return `<code class="html-tag">&lt;${tag}&gt;</code>`;
+            });
+        }
+
+        // Khai báo dự phòng nếu bạn cắt bỏ phần dữ liệu câu hỏi trong file gửi đi
+        if (typeof FREE_QUESTIONS_B6 === 'undefined') {
+            window.FREE_QUESTIONS_B6 = [];
+        }
+        if (typeof _ENCRYPTED_PREMIUM_BLOB === 'undefined') {
+            window._ENCRYPTED_PREMIUM_BLOB = '';
+        }
+        if (typeof _ENCRYPTED_THEORY_BLOB === 'undefined') {
+            window._ENCRYPTED_THEORY_BLOB = '';
+        }
         // =========================================================================
         // 0. CẤU HÌNH THANH TOÁN SEPAY & APPS SCRIPT (CHỈNH THÔNG TIN CỦA BẠN)
         // =========================================================================
@@ -1498,7 +1552,7 @@
             B10_5_D: "data:image/png;base64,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"
         };
 
-        const FREE_QUESTIONS_B6 = [
+        window.FREE_QUESTIONS_B6 = [
             // ==================== BÀI 6 - DẠNG D1 (22 CÂU) ====================
             {
                 id: "B6-D1-1", lesson: 6, type: "D1", origNum: 1,
@@ -1891,7 +1945,7 @@
         ];
 
         // Khởi tạo dữ liệu Bài 7 - 10 & mã hóa ngay lập tức vào chuỗi bảo vệ
-        const _ENCRYPTED_PREMIUM_BLOB = _encodeVault([
+        window. _ENCRYPTED_PREMIUM_BLOB = _encodeVault([
             // ==================== BÀI 7 - DẠNG D1 (20 CÂU) ====================
             { id: "B7-D1-1", lesson: 7, type: "D1", origNum: 1, question: "(D1, B, NLb) Siêu văn bản là?", options: ["là văn bản chứa các siêu liên kết (hyperlink) tới các siêu văn bản khác.", "là văn bản có thể chứa nhiều dạng dữ liệu như hình ảnh, âm thanh.", "là văn bản có thể chứa dữ liệu như hình ảnh, âm thanh… và các siêu liên kết.", "là văn bản chỉ chứa liên kết tới các trang web khác."], correct: 2, explanation: "Siêu văn bản (Hypertext) là văn bản tích hợp đa phương tiện (văn bản, hình ảnh, âm thanh, video...) và chứa các siêu liên kết tới tài liệu khác." },
             { id: "B7-D1-2", lesson: 7, type: "D1", origNum: 2, question: "(D1, B, NLb) Thẻ nào trong HTML được dùng để tạo liên kết?", options: ["<b>.", "<i>.", "<a>.", "<l>."], correct: 2, explanation: "<a> là viết tắt của Anchor (mỏ neo), dùng để tạo siêu liên kết trong HTML." },
@@ -2301,7 +2355,7 @@
         ]);
 
         // Nội dung lý thuyết Bài 7-10 cũng được mã hóa
-        const _ENCRYPTED_THEORY_BLOB = _encodeVault(`
+        window. _ENCRYPTED_THEORY_BLOB = _encodeVault(`
         <div id="box-theory-7" data-box-id="box-theory-7" data-box-name="Lý thuyết Bài 7" class="custom-box-wrapper bg-white/95 rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
             <div class="box-overlay-layer"></div>
             <button onclick="openBoxCustomizer('box-theory-7')" class="box-style-trigger bg-slate-800/80 text-white text-[10px] px-2 py-0.5 rounded-md cursor-pointer" title="Tùy chỉnh ô này">🎨</button>
@@ -2460,10 +2514,11 @@ function onSchoolChange() {
 // 3. Lấy đúng kho câu hỏi theo chế độ đang đứng (Bài tập 6-10 vs Đề trường/Sở)
 function getActiveQuestionPool() {
     if (mainTab === 'school_exam') {
-        return [...CURRENT_LOADED_QUESTIONS];
+        return [...(CURRENT_LOADED_QUESTIONS || [])];
     }
-    const premiumQuestions = _decodeVault(_ENCRYPTED_PREMIUM_BLOB) || [];
-    return [...FREE_QUESTIONS_B6, ...premiumQuestions];
+    const baseB6 = Array.isArray(window.FREE_QUESTIONS_B6) ? window.FREE_QUESTIONS_B6 : [];
+    const premiumQuestions = window._ENCRYPTED_PREMIUM_BLOB ? (_decodeVault(window._ENCRYPTED_PREMIUM_BLOB) || []) : [];
+    return [...baseB6, ...premiumQuestions];
 }
 
 // Hàm tải đề khi người dùng chọn trường hoặc chọn đề trong dropdown
@@ -2481,7 +2536,7 @@ async function onExamChange(isRestoring = false) {
         allPreparedQuestions = buildPreparedQuestions(shuffleQ);
 
         // Khôi phục tiến trình của đề này nếu đã làm trước đó
-        restoreStudyProgress();
+       restoreSessionAnswers();
         if (!isRestoring) saveStudyProgress();
 
         applyFilters(true);
@@ -2490,36 +2545,7 @@ async function onExamChange(isRestoring = false) {
     }
 }
 
-// Khởi chạy ứng dụng và tự động khôi phục phiên làm bài trước khi F5
-async function initAppWithProgress() {
-    if (typeof initSchoolSelector === 'function') {
-        await initSchoolSelector();
-    }
 
-    const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
-    const store = raw ? JSON.parse(raw) : {};
-
-    if (store.lastMainTab === 'school_exam') {
-        switchMainTab('school_exam');
-        const schoolEl = document.getElementById('select-school');
-        const examEl = document.getElementById('select-exam');
-        if (schoolEl && store.lastSchoolId) {
-            schoolEl.value = store.lastSchoolId;
-            if (typeof onSchoolChange === 'function') onSchoolChange();
-        }
-        if (examEl && store.lastExamFile) {
-            examEl.value = store.lastExamFile;
-        }
-        await onExamChange(true);
-    } else {
-        allPreparedQuestions = buildPreparedQuestions(false);
-        restoreStudyProgress();
-        applyFilters(true);
-    }
-}
-
-// Chạy ngay khi script tải xong
-initAppWithProgress();
 
 // 4. Trộn đề tổng hợp ngẫu nhiên từ tất cả các trường đang có
 async function loadMixedExamFromAllSchools() {
@@ -2722,7 +2748,6 @@ async function loadMixedExamFromAllSchools() {
         let userAnswers = {};
         const PROGRESS_STORAGE_KEY = 'tin12_study_progress_v2';
 
-// Tạo khóa định danh duy nhất cho phiên làm bài hiện tại (Bài tập 6-10 hoặc từng tệp đề trường/Sở)
 function getCurrentSessionKey() {
     if (mainTab === 'school_exam') {
         const examFile = document.getElementById('select-exam')?.value || 'mixed_exam';
@@ -2731,22 +2756,28 @@ function getCurrentSessionKey() {
     return 'quiz_6_10';
 }
 
-// Lưu toàn bộ tiến trình hiện tại vào localStorage
 function saveStudyProgress() {
     try {
         const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
         const store = raw ? JSON.parse(raw) : { sessions: {} };
+        if (!store.sessions) store.sessions = {};
 
         const sessionKey = getCurrentSessionKey();
-        // Lưu kèm thứ tự đảo đáp án để khi F5 không bị lệch A/B/C/D
         const optionOrderMap = {};
         (allPreparedQuestions || []).forEach(q => {
-            if (q.optionOrder) optionOrderMap[q.id] = q.optionOrder;
+            if (q.origIndices) optionOrderMap[q.id] = q.origIndices;
         });
 
         store.lastMainTab = mainTab;
-        store.lastSchoolId = document.getElementById('select-school')?.value || '';
+        store.lastSchoolIdx = document.getElementById('select-school')?.value || '0';
         store.lastExamFile = document.getElementById('select-exam')?.value || '';
+        store.bookmarkedIds = Array.from(bookmarkedIds || []);
+        store.srsWrongStats = srsWrongStats || {};
+        store.currentStreak = currentStreak || 0;
+        store.bestStreak = bestStreak || 0;
+        store.autoNextEnabled = Boolean(autoNextEnabled);
+        store.quizFontScale = quizFontScale || 1;
+
         store.sessions[sessionKey] = {
             userAnswers: userAnswers,
             currentIndex: currentIndex || 0,
@@ -2760,8 +2791,29 @@ function saveStudyProgress() {
     }
 }
 
-// Khôi phục tiến trình của phiên hiện tại từ localStorage
-function restoreStudyProgress() {
+function loadStudyProgress() {
+    try {
+        const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+        if (!raw) return;
+        const store = JSON.parse(raw);
+
+        if (Array.isArray(store.bookmarkedIds)) bookmarkedIds = new Set(store.bookmarkedIds);
+        if (store.srsWrongStats && typeof store.srsWrongStats === 'object') srsWrongStats = store.srsWrongStats;
+        currentStreak = Number(store.currentStreak || 0);
+        bestStreak = Number(store.bestStreak || 0);
+        autoNextEnabled = Boolean(store.autoNextEnabled);
+        quizFontScale = Number(store.quizFontScale || 1);
+
+        const chkAuto = document.getElementById('chk-autonext');
+        if (chkAuto) chkAuto.checked = autoNextEnabled;
+        if (typeof applyQuizFontScale === 'function') applyQuizFontScale();
+        if (typeof updateStreakUI === 'function') updateStreakUI(false);
+
+        restoreSessionAnswers();
+    } catch (e) {}
+}
+
+function restoreSessionAnswers() {
     try {
         const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
         if (!raw) return false;
@@ -2773,64 +2825,21 @@ function restoreStudyProgress() {
         userAnswers = saved.userAnswers || {};
         currentIndex = saved.currentIndex || 0;
 
-        // Khôi phục đúng thứ tự phương án A/B/C/D đã đảo trước khi F5
         if (saved.optionOrderMap && Array.isArray(allPreparedQuestions)) {
             allPreparedQuestions.forEach(q => {
                 const order = saved.optionOrderMap[q.id];
-                if (Array.isArray(order) && Array.isArray(q.rawOptions)) {
-                    q.optionOrder = order;
+                if (q.type === 'D1' && Array.isArray(order) && Array.isArray(q.rawOptions)) {
+                    q.origIndices = order;
                     q.options = order.map(i => q.rawOptions[i]);
-                    q.correctIndex = order.indexOf(q.rawCorrectIndex);
+                    q.correct = order.indexOf(q.rawCorrect);
                 }
             });
         }
         return true;
     } catch (e) {
-        console.warn('Không thể khôi phục tiến trình:', e);
         return false;
     }
 }
-        let viewMode = 'single';
-        let mainTab = 'quiz';
-        let lessonFilter = 'all';
-        let typeFilter = 'all';
-        let trapOnly = false;
-        let paletteFilter = 'all';
-        let pendingModalAction = 'reset';
-
-        // DOM References
-        const qBadge = document.getElementById('q-badge');
-        const qLessonTag = document.getElementById('q-lesson-tag');
-        const qTypeTag = document.getElementById('q-type-tag');
-        const qTrapBadge = document.getElementById('q-trap-badge');
-        const qTrapNote = document.getElementById('q-trap-note');
-        const qTrapNoteText = document.getElementById('q-trap-note-text');
-        const qStatusTag = document.getElementById('q-status-tag');
-        const qText = document.getElementById('q-text');
-        const optionsContainer = document.getElementById('options-container');
-        const explanationBox = document.getElementById('explanation-box');
-        const expIcon = document.getElementById('exp-icon');
-        const expTitle = document.getElementById('exp-title');
-        const expText = document.getElementById('exp-text');
-        const btnPrev = document.getElementById('btn-prev');
-        const btnNext = document.getElementById('btn-next');
-        const questionGrid = document.getElementById('question-grid');
-        const singleView = document.getElementById('single-view');
-        const allView = document.getElementById('all-view');
-        const confirmModal = document.getElementById('confirm-modal');
-        const sandboxModal = document.getElementById('sandbox-modal');
-        const sandboxEditor = document.getElementById('sandbox-editor');
-        const sandboxPreview = document.getElementById('sandbox-preview');
-
-        function formatHtmlText(str) {
-            if (!str) return '';
-            const escaped = str
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;');
-            return escaped.replace(/(&lt;\/?[a-zA-Z0-9#][^&]*?&gt;)/g, '<code class="html-tag">$1</code>');
-        }
-
         function shuffleArray(array) {
             const arr = [...array];
             for (let i = arr.length - 1; i > 0; i--) {
@@ -2841,68 +2850,52 @@ function restoreStudyProgress() {
         }
 
                 function buildPreparedQuestions(shuffleQOrder = false) {
-                    // Bên trong vòng map của buildPreparedQuestions:
-const rawOptions = [...(q.options || [])];
-const rawCorrectIndex = q.correctIndex;
-let optionOrder = rawOptions.map((_, idx) => idx);
-
-if (q.type !== 'tf' && shuffleOpt && rawOptions.length > 1) {
-    optionOrder = shuffleArray(optionOrder);
-}
-
-const finalOptions = optionOrder.map(i => rawOptions[i]);
-const finalCorrectIndex = optionOrder.indexOf(rawCorrectIndex);
-
-return {
-    ...q,
-    rawOptions,
-    rawCorrectIndex,
-    optionOrder,
-    options: finalOptions,
-    correctIndex: finalCorrectIndex
-};
-            const pool = getActiveQuestionPool();
-            let processed = pool.map(q => {
-                if (q.type === 'D1') {
-                    const items = q.options.map((opt, idx) => ({
-                        text: opt,
-                        img: q.optionImages ? q.optionImages[idx] : null,
-                        isCorrect: idx === q.correct,
-                        origIdx: idx
-                    }));
-                    let shuffled = shuffleArray(items);
-                    let attempts = 0;
-                    while (shuffled.every((it, i) => it.origIdx === i) && attempts < 10) {
-                        shuffled = shuffleArray(items);
-                        attempts++;
-                    }
-                    return {
-                        ...q,
-                        options: shuffled.map(it => it.text),
-                        optionImages: q.optionImages ? shuffled.map(it => it.img) : null,
-                        origIndices: shuffled.map(it => it.origIdx),
-                        correct: shuffled.findIndex(it => it.isCorrect)
-                    };
-                } else {
-                    const indexedItems = q.items.map((it, idx) => ({ ...it, origIdx: idx }));
-                    let shuffledItems = shuffleArray(indexedItems);
-                    let attempts = 0;
-                    while (shuffledItems.every((it, i) => it.origIdx === i) && attempts < 10) {
-                        shuffledItems = shuffleArray(indexedItems);
-                        attempts++;
-                    }
-                    return {
-                        ...q,
-                        items: shuffledItems
-                    };
-                }
-            });
-
-            if (shuffleQOrder) {
-                processed = shuffleArray(processed);
+    const pool = getActiveQuestionPool();
+    let processed = pool.map(q => {
+        if (q.type === 'D1') {
+            const rawOptions = [...(q.options || [])];
+            const rawCorrect = q.correct;
+            const items = rawOptions.map((opt, idx) => ({
+                text: opt,
+                img: q.optionImages ? q.optionImages[idx] : null,
+                isCorrect: idx === rawCorrect,
+                origIdx: idx
+            }));
+            let shuffled = shuffleArray(items);
+            let attempts = 0;
+            while (shuffled.every((it, i) => it.origIdx === i) && attempts < 10) {
+                shuffled = shuffleArray(items);
+                attempts++;
             }
-            return processed;
+            return {
+                ...q,
+                rawOptions,
+                rawCorrect,
+                options: shuffled.map(it => it.text),
+                optionImages: q.optionImages ? shuffled.map(it => it.img) : null,
+                origIndices: shuffled.map(it => it.origIdx),
+                correct: shuffled.findIndex(it => it.isCorrect)
+            };
+        } else {
+            const indexedItems = (q.items || []).map((it, idx) => ({ ...it, origIdx: idx }));
+            let shuffledItems = shuffleArray(indexedItems);
+            let attempts = 0;
+            while (shuffledItems.every((it, i) => it.origIdx === i) && attempts < 10) {
+                shuffledItems = shuffleArray(indexedItems);
+                attempts++;
+            }
+            return {
+                ...q,
+                items: shuffledItems
+            };
         }
+    });
+
+    if (shuffleQOrder) {
+        processed = shuffleArray(processed);
+    }
+    return processed;
+}
 
 
         function updateLicenseUIState() {
@@ -3420,33 +3413,25 @@ return {
                 : itemIdx;
             userAnswers[qId][origKey] = val;
             saveStudyProgress();
+
             if (qObj && !standaloneExamActive) {
                 const subCorrect = val === qObj.items[itemIdx].answer;
                 const answeredSubCount = qObj.items.filter((it, idx) => {
-    const k = it.origIdx !== undefined ? it.origIdx : idx;
-    return userAnswers[qId][k] !== undefined;
-}).length;
+                    const k = it.origIdx !== undefined ? it.origIdx : idx;
+                    return userAnswers[qId][k] !== undefined;
+                }).length;
 
-if (!subCorrect) {
-    recordAnswerOutcome(qId, false);
-} else if (answeredSubCount === qObj.items.length) {
-    const allSubOk = qObj.items.every((it, idx) => {
-        const k = it.origIdx !== undefined ? it.origIdx : idx;
-        return userAnswers[qId][k] === it.answer;
-    });
-    recordAnswerOutcome(qId, allSubOk);
-}
-else if (answeredSubCount === qObj.items.length) {
+                if (!subCorrect) {
+                    recordAnswerOutcome(qId, false);
+                } else if (answeredSubCount === qObj.items.length) {
                     const allSubOk = qObj.items.every((it, idx) => {
                         const k = it.origIdx !== undefined ? it.origIdx : idx;
-                        const chosen = userAnswers[qId][k] !== undefined ? userAnswers[qId][k] : userAnswers[qId][idx];
-                        return chosen === it.answer;
+                        return userAnswers[qId][k] === it.answer;
                     });
                     recordAnswerOutcome(qId, allSubOk);
-                } else {
-                    saveStudyProgress();
                 }
             }
+
             updateStats();
             renderPalette();
             if (viewMode === 'single') renderSingleQuestion();
@@ -4992,47 +4977,7 @@ else if (answeredSubCount === qObj.items.length) {
         let examElapsedSeconds = 0;
         let examTimerInterval = null;
 
-        function saveStudyProgress() {
-            try {
-                const payload = {
-                    userAnswers,
-                    bookmarkedIds: Array.from(bookmarkedIds),
-                    srsWrongStats,
-                    currentStreak,
-                    bestStreak,
-                    autoNextEnabled,
-                    quizFontScale,
-                    savedAt: Date.now()
-                };
-                localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(payload));
-            } catch (e) {}
-        }
-
-        function loadStudyProgress() {
-            try {
-                const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
-                if (!raw) return;
-                const data = JSON.parse(raw);
-                if (data.userAnswers && typeof data.userAnswers === 'object') {
-                    userAnswers = data.userAnswers;
-                }
-                if (Array.isArray(data.bookmarkedIds)) {
-                    bookmarkedIds = new Set(data.bookmarkedIds);
-                }
-                if (data.srsWrongStats && typeof data.srsWrongStats === 'object') {
-                    srsWrongStats = data.srsWrongStats;
-                }
-                currentStreak = Number(data.currentStreak || 0);
-                bestStreak = Number(data.bestStreak || 0);
-                autoNextEnabled = Boolean(data.autoNextEnabled);
-                quizFontScale = Number(data.quizFontScale || 1);
-
-                const chkAuto = document.getElementById('chk-autonext');
-                if (chkAuto) chkAuto.checked = autoNextEnabled;
-                applyQuizFontScale();
-                updateStreakUI(false);
-            } catch (e) {}
-        }
+        
 
         function applyQuizFontScale() {
             document.documentElement.style.setProperty('--quiz-font-scale', quizFontScale.toFixed(2));
@@ -6119,14 +6064,39 @@ else if (answeredSubCount === qObj.items.length) {
         window.onExamChange = onExamChange;
         window.loadMixedExamFromAllSchools = loadMixedExamFromAllSchools;
 
-        loadStudyProgress();
-        allPreparedQuestions = buildPreparedQuestions(false);
-        updateLicenseUIState();
-        applyFilters(true);
-        loadThemeConfig();
-        loadSavedPlaylist();
-        loadYouTubeIframeAPI();
-        initMultiSchoolCatalog();
+        async function bootAppWithSavedSession() {
+            loadStudyProgress();
+            allPreparedQuestions = buildPreparedQuestions(false);
+            restoreSessionAnswers();
+            updateLicenseUIState();
+            applyFilters(false);
+            loadThemeConfig();
+            loadSavedPlaylist();
+            loadYouTubeIframeAPI();
+
+            await initMultiSchoolCatalog();
+
+            // Nếu trước khi F5 người dùng đang ở tab Đề các trường & Sở thì tự mở lại đúng trường & đề đó
+            try {
+                const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+                const store = raw ? JSON.parse(raw) : {};
+                if (store.lastMainTab === 'school_exam' && SCHOOL_CATALOG.length > 0) {
+                    const schoolSel = document.getElementById('select-school');
+                    const examSel = document.getElementById('select-exam');
+                    if (schoolSel && store.lastSchoolIdx) {
+                        schoolSel.value = store.lastSchoolIdx;
+                        populateExamDropdownOnly();
+                    }
+                    if (examSel && store.lastExamFile) {
+                        examSel.value = store.lastExamFile;
+                    }
+                    switchMainTab('school_exam');
+                    await onExamChange(true);
+                }
+            } catch (e) {}
+        }
+
+        bootAppWithSavedSession();
     })();
 
 

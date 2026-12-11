@@ -2487,8 +2487,9 @@ function getActiveQuestionPool() {
     if (CURRENT_LOADED_QUESTIONS.length > 0) {
         return [...CURRENT_LOADED_QUESTIONS];
     }
-    return [...FREE_QUESTIONS_B6];
+    return typeof FREE_QUESTIONS_B6 !== 'undefined' ? [...FREE_QUESTIONS_B6] : [];
 }
+
 
 
         // =========================================================================
@@ -5914,18 +5915,23 @@ else if (answeredSubCount === qObj.items.length) {
             updateActiveFilterSummary();
         };
 
-        // =========================================================================
+                // =========================================================================
         // 8. KHỞI TẠO ỨNG DỤNG
         // =========================================================================
+        window.onSchoolChange = onSchoolChange;
+        window.onExamChange = onExamChange;
+        window.loadMixedExamFromAllSchools = loadMixedExamFromAllSchools;
+
         loadStudyProgress();
-        
         allPreparedQuestions = buildPreparedQuestions(false);
         updateLicenseUIState();
         applyFilters(true);
         loadThemeConfig();
         loadSavedPlaylist();
         loadYouTubeIframeAPI();
+        initMultiSchoolCatalog();
     })();
+
 
  // Tự động hiển thị thông báo QR Bank ủng hộ mỗi khi vào trang
         setTimeout(() => {

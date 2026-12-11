@@ -2516,6 +2516,9 @@
 let CURRENT_LOADED_QUESTIONS = [];
 let CURRENT_EXAM_META = null;
 
+
+
+
 // 1. Tải mục lục trường & đề (chỉ đổ vào dropdown, chưa nạp đè vào bài tập 6-10)
 async function initMultiSchoolCatalog() {
     try {
@@ -6100,6 +6103,975 @@ function restoreSessionAnswers() {
             updateActiveFilterSummary();
         };
 
+
+// =========================================================================
+// 7.9. TIN HỌC 12 - DATABASE LOADER & MATRIX EXAM ENGINE
+// Bổ sung bộ đọc JSON và sinh đề theo ma trận gốc
+// =========================================================================
+
+const MATRIX_DB_URL = './data/tin_hoc_12_hk1_database.json';
+
+let MATRIX_QUESTION_DB = null;
+let MATRIX_EXAM_ACTIVE = false;
+
+let MATRIX_SAVED_MAIN_STATE = null;
+
+// ---------------------------------------------------------
+// 1. ĐỌC VÀ KIỂM TRA DATABASE
+// ---------------------------------------------------------
+
+async function loadMatrixQuestionDatabase() {
+    if (MATRIX_QUESTION_DB) return MATRIX_QUESTION_DB;
+
+    const response = await fetch(
+        MATRIX_DB_URL + '?v=' + Date.now(),
+        { cache: 'no-store' }
+    );
+
+    if (!response.ok) {
+        throw new Error(
+            'Không thể tải database. HTTP ' + response.status +
+            '. Hãy kiểm tra vị trí file JSON.'
+        );
+    }
+
+    const data = await response.json();
+
+    if (
+        !data.question_bank ||
+        !Array.isArray(data.question_bank.multiple_choice) ||
+        !Array.isArray(data.question_bank.true_false)
+    ) {
+        throw new Error('Cấu trúc database JSON không hợp lệ.');
+    }
+
+    if (
+        data.question_bank.multiple_choice.length !== 198 ||
+        data.question_bank.true_false.length !== 96
+    ) {
+        throw new Error('Số lượng câu hỏi trong database không đúng.');
+    }
+
+    MATRIX_QUESTION_DB = data;
+
+    console.info(
+        '[Tin12 Matrix] Database loaded:',
+        data.question_bank.multiple_choice.length,
+        'D1 +',
+        data.question_bank.true_false.length,
+        'D2'
+    );
+
+    return MATRIX_QUESTION_DB;
+}
+
+
+// ---------------------------------------------------------
+// 2. CÔNG CỤ TRỘN DỮ LIỆU
+// ---------------------------------------------------------
+
+function matrixShuffle(array) {
+    const result = [...array];
+
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+
+    return result;
+}
+
+
+// ---------------------------------------------------------
+// 3. MA TRẬN PHẦN I - 24 CÂU TRẮC NGHIỆM
+// ---------------------------------------------------------
+
+const MATRIX_PART1 = [
+    { lesson: 1, levels: { 'Biết': 2, 'Hiểu': 1 } },
+    { lesson: 2, levels: { 'Biết': 1, 'Hiểu': 1 } },
+    { lesson: 3, levels: { 'Biết': 1, 'VD': 1 } },
+    { lesson: 4, levels: { 'Biết': 2, 'Hiểu': 1 } },
+    { lesson: 5, levels: { 'Biết': 1, 'Hiểu': 1, 'VD': 1 } },
+    { lesson: 6, levels: { 'Biết': 1, 'Hiểu': 1, 'VD': 1 } },
+    { lesson: 7, levels: { 'Biết': 1, 'Hiểu': 1 } },
+    { lesson: 8, levels: { 'Biết': 1, 'VD': 1 } },
+    { lesson: 9, levels: { 'Biết': 1, 'Hiểu': 1 } },
+    { lesson: 10, levels: { 'Biết': 1, 'VD': 1 } }
+];
+
+const MATRIX_PART2_TARGET = {
+    'Biết': 6,
+    'Hiểu': 4,
+    'VD': 4,
+    'VDC': 2
+};
+
+const MATRIX_PART2_SCORE = {
+    0: 0,
+    1: 0.1,
+    2: 0.25,
+    3: 0.5,
+    4: 1
+};
+
+
+// ---------------------------------------------------------
+// 4. TẠO CÂU D1 THEO CẤU TRÚC INDEX HIỆN TẠI
+// ---------------------------------------------------------
+
+function matrixBuildD1Question(source) {
+    const originalOptions = [
+        source.options.A,
+        source.options.B,
+        source.options.C,
+        source.options.D
+    ];
+
+    const originalCorrectIndex = ['A', 'B', 'C', 'D']
+        .indexOf(source.correctOption);
+
+    const shuffledOptions = matrixShuffle(
+        originalOptions.map((text, index) => ({
+            text,
+            correct: index === originalCorrectIndex
+        }))
+    );
+
+    return {
+        id: source.id,
+        lesson: source.lessonId,
+        origNum: source.questionNumber,
+        type: 'D1',
+
+        question: source.prompt,
+
+        options: shuffledOptions.map(item => item.text),
+
+        correct: shuffledOptions.findIndex(item => item.correct),
+
+        explanation: source.explanation || '',
+
+        level: source.level,
+        competency: source.competency
+    };
+}
+
+
+// ---------------------------------------------------------
+// 5. TÍNH CƠ CẤU MỨC ĐỘ CÂU D2
+// ---------------------------------------------------------
+
+function matrixCountD2Levels(question) {
+    const counts = {
+        'Biết': 0,
+        'Hiểu': 0,
+        'VD': 0,
+        'VDC': 0
+    };
+
+    question.items.forEach(item => {
+        if (counts[item.level] !== undefined) {
+            counts[item.level]++;
+        }
+    });
+
+    return counts;
+}
+
+
+// ---------------------------------------------------------
+// 6. CHỌN 4 CÂU D2 THEO MA TRẬN
+// Giữ nguyên thuật toán chọn cụm câu của website gốc
+// ---------------------------------------------------------
+
+function matrixSelectD2Clusters(pool) {
+    const adPool = matrixShuffle(
+        pool.filter(q => q.lessonId <= 3)
+    );
+
+    const fPool = matrixShuffle(
+        pool.filter(q => q.lessonId >= 4)
+    );
+
+    const adWithLevels = adPool.map(q => ({
+        q,
+        counts: matrixCountD2Levels(q)
+    }));
+
+    const fWithLevels = fPool.map(q => ({
+        q,
+        counts: matrixCountD2Levels(q)
+    }));
+
+    const target = MATRIX_PART2_TARGET;
+
+    function findCombination(requireDistinctLessons) {
+
+        for (const ad of adWithLevels) {
+
+            const remainingAfterAD = {
+                'Biết': target['Biết'] - ad.counts['Biết'],
+                'Hiểu': target['Hiểu'] - ad.counts['Hiểu'],
+                'VD': target['VD'] - ad.counts['VD'],
+                'VDC': target['VDC'] - ad.counts['VDC']
+            };
+
+            if (Object.values(remainingAfterAD).some(v => v < 0)) {
+                continue;
+            }
+
+            for (let i = 0; i < fWithLevels.length; i++) {
+
+                const f1 = fWithLevels[i];
+
+                const r1 = {
+                    'Biết': remainingAfterAD['Biết'] - f1.counts['Biết'],
+                    'Hiểu': remainingAfterAD['Hiểu'] - f1.counts['Hiểu'],
+                    'VD': remainingAfterAD['VD'] - f1.counts['VD'],
+                    'VDC': remainingAfterAD['VDC'] - f1.counts['VDC']
+                };
+
+                if (Object.values(r1).some(v => v < 0)) continue;
+
+                for (let j = i + 1; j < fWithLevels.length; j++) {
+
+                    const f2 = fWithLevels[j];
+
+                    if (
+                        requireDistinctLessons &&
+                        f2.q.lessonId === f1.q.lessonId
+                    ) continue;
+
+                    const r2 = {
+                        'Biết': r1['Biết'] - f2.counts['Biết'],
+                        'Hiểu': r1['Hiểu'] - f2.counts['Hiểu'],
+                        'VD': r1['VD'] - f2.counts['VD'],
+                        'VDC': r1['VDC'] - f2.counts['VDC']
+                    };
+
+                    if (Object.values(r2).some(v => v < 0)) continue;
+
+                    for (let k = j + 1; k < fWithLevels.length; k++) {
+
+                        const f3 = fWithLevels[k];
+
+                        if (
+                            requireDistinctLessons &&
+                            (
+                                f3.q.lessonId === f1.q.lessonId ||
+                                f3.q.lessonId === f2.q.lessonId
+                            )
+                        ) continue;
+
+                        const exactMatch =
+                            f3.counts['Biết'] === r2['Biết'] &&
+                            f3.counts['Hiểu'] === r2['Hiểu'] &&
+                            f3.counts['VD'] === r2['VD'] &&
+                            f3.counts['VDC'] === r2['VDC'];
+
+                        if (exactMatch) {
+                            return [
+                                ad.q,
+                                f1.q,
+                                f2.q,
+                                f3.q
+                            ];
+                        }
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // Ưu tiên 3 bài F khác nhau
+    const distinctResult = findCombination(true);
+
+    if (distinctResult) return distinctResult;
+
+    // Phương án dự phòng: cho phép trùng bài F
+    const anyResult = findCombination(false);
+
+if (anyResult) return anyResult;
+
+// Phương án dự phòng giống website gốc
+if (adPool.length >= 1 && fPool.length >= 3) {
+
+    const pickedF = [];
+    const usedLessons = new Set();
+
+    for (const q of fPool) {
+        if (!usedLessons.has(q.lessonId)) {
+            pickedF.push(q);
+            usedLessons.add(q.lessonId);
+
+            if (pickedF.length === 3) break;
+        }
+    }
+
+    while (pickedF.length < 3) {
+        const next = fPool.find(q => !pickedF.includes(q));
+
+        if (!next) break;
+
+        pickedF.push(next);
+    }
+
+    return [adPool[0], ...pickedF];
+}
+
+throw new Error(
+        'Không tìm được tổ hợp D2 đáp ứng ma trận 6B-4H-4VD-2VDC.'
+    );
+}
+
+
+// ---------------------------------------------------------
+// 7. CHUYỂN CÂU D2 SANG CẤU TRÚC INDEX
+// ---------------------------------------------------------
+
+function matrixBuildD2Question(source) {
+    return {
+        id: source.id,
+        lesson: source.lessonId,
+        origNum: source.questionNumber,
+        type: 'D2',
+
+        question: source.context,
+
+        explanation: source.explanation || '',
+
+        items: source.items.map((item, index) => ({
+            text: item.text,
+
+            answer: Boolean(item.isTrue),
+
+            explanation: source.explanation || '',
+
+            origIdx: index,
+
+            level: item.level
+        }))
+    };
+}
+
+
+// ---------------------------------------------------------
+// 8. BỘ SINH ĐỀ HOÀN CHỈNH
+// ---------------------------------------------------------
+
+function matrixGenerateExam() {
+
+    if (!MATRIX_QUESTION_DB) {
+        throw new Error('Database chưa được tải.');
+    }
+
+    const d1Pool =
+        MATRIX_QUESTION_DB.question_bank.multiple_choice;
+
+    const d2Pool =
+        MATRIX_QUESTION_DB.question_bank.true_false;
+
+    const part1 = [];
+
+    const levels = ['Biết', 'Hiểu', 'VD', 'VDC'];
+
+    // Sinh 24 câu theo từng bài và mức độ
+    MATRIX_PART1.forEach(slot => {
+
+        levels.forEach(level => {
+
+            const required = slot.levels[level] || 0;
+
+            if (!required) return;
+
+            const candidates = matrixShuffle(
+                d1Pool.filter(q =>
+                    q.lessonId === slot.lesson &&
+                    q.level === level
+                )
+            );
+
+            if (candidates.length < required) {
+                throw new Error(
+                    `Thiếu câu D1 bài ${slot.lesson}, mức ${level}.`
+                );
+            }
+
+            candidates.slice(0, required).forEach(source => {
+                part1.push(matrixBuildD1Question(source));
+            });
+        });
+    });
+
+    if (part1.length !== 24) {
+        throw new Error('Phần I không đủ 24 câu.');
+    }
+
+    // Trộn thứ tự 24 câu
+    const shuffledPart1 = matrixShuffle(part1);
+
+    // Sinh 4 cụm câu đúng/sai
+    const selectedD2 = matrixSelectD2Clusters(d2Pool);
+
+    const part2 = selectedD2.map(matrixBuildD2Question);
+
+    if (part2.length !== 4) {
+        throw new Error('Phần II không đủ 4 câu.');
+    }
+
+    return [
+        ...shuffledPart1,
+        ...part2
+    ];
+}
+
+
+// ---------------------------------------------------------
+// 9. TẠM ẨN ĐÁP ÁN KHI ĐANG THI
+// Giữ khả năng xem đáp án sau khi nộp bài
+// ---------------------------------------------------------
+
+const matrixOriginalRenderSingleQuestion = renderSingleQuestion;
+
+renderSingleQuestion = function() {
+
+    matrixOriginalRenderSingleQuestion();
+
+    if (!MATRIX_EXAM_ACTIVE || standaloneExamLocked) return;
+
+    const q = filteredQuestions[currentIndex];
+
+    if (!q) return;
+
+    // Không hiển thị trạng thái đúng/sai trước khi nộp
+    qStatusTag.classList.add('hidden');
+
+    if (q.type === 'D1') {
+
+        explanationBox.classList.add('hidden');
+
+        const buttons = optionsContainer.querySelectorAll('.option-btn');
+
+        buttons.forEach((button, index) => {
+
+            const selected = userAnswers[q.id] === index;
+
+            button.disabled = false;
+
+            button.className =
+                'option-btn w-full text-left p-4 rounded-xl border-2 font-medium text-sm md:text-base flex items-center justify-between gap-3 ' +
+                (
+                    selected
+                    ? 'border-indigo-500 bg-indigo-50 text-indigo-900'
+                    : 'border-slate-200 bg-white hover:border-indigo-400 text-slate-700'
+                );
+
+            const icon = button.querySelector('span.w-6.h-6');
+
+            if (icon) icon.remove();
+
+            button.onclick = () => handleSelectD1(q.id, index);
+        });
+
+    } else {
+
+        const cards = optionsContainer.querySelectorAll('.d2-item-card');
+
+        cards.forEach((card, index) => {
+
+            const item = q.items[index];
+
+            const answer = userAnswers[q.id]?.[index];
+
+            card.className =
+                'd2-item-card rounded-xl border-2 p-4 transition ' +
+                'border-slate-200 bg-white';
+
+            const buttons = card.querySelectorAll('button');
+
+            buttons.forEach((button, buttonIndex) => {
+
+                const selected =
+                    answer !== undefined &&
+                    answer === (buttonIndex === 0);
+
+                button.disabled = false;
+
+                button.className =
+                    'px-3.5 py-1.5 rounded-lg border-2 text-xs font-semibold transition ' +
+                    (
+                        selected
+                        ? 'border-indigo-600 bg-indigo-600 text-white'
+                        : 'border-slate-300 bg-white text-slate-700 hover:border-indigo-400'
+                    );
+
+                button.onclick = () => {
+                    handleSelectD2(
+                        q.id,
+                        index,
+                        buttonIndex === 0
+                    );
+                };
+            });
+
+            // Không để lộ lời giải khi đang thi
+            card.querySelectorAll('div').forEach(el => {
+                if (
+                    el.classList.contains('mt-3') &&
+                    el.classList.contains('pt-2.5')
+                ) {
+                    el.remove();
+                }
+            });
+        });
+    }
+};
+
+
+// ---------------------------------------------------------
+// 10. ĐIỂM THI THEO THANG ĐIỂM CỦA WEBSITE GỐC
+// ---------------------------------------------------------
+
+const matrixOriginalOpenSummaryModal = openSummaryModal;
+
+openSummaryModal = function() {
+
+    matrixOriginalOpenSummaryModal();
+
+    if (!MATRIX_EXAM_ACTIVE) return;
+
+    const questions = filteredQuestions;
+
+    let totalScore = 0;
+
+    let correctD1 = 0;
+    let correctStatements = 0;
+
+    let wrongD1 = 0;
+    let wrongStatements = 0;
+
+    const byLesson = {};
+
+    questions.forEach(q => {
+
+        if (!byLesson[q.lesson]) {
+            byLesson[q.lesson] = {
+                earned: 0,
+                maximum: 0
+            };
+        }
+
+        const stats = byLesson[q.lesson];
+
+        if (q.type === 'D1') {
+
+            stats.maximum += 0.25;
+
+            if (userAnswers[q.id] === q.correct) {
+                stats.earned += 0.25;
+                correctD1++;
+            } else {
+                wrongD1++;
+            }
+
+        } else {
+
+            stats.maximum += 1;
+
+            let correctCount = 0;
+
+            q.items.forEach((item, index) => {
+
+                if (userAnswers[q.id]?.[index] === item.answer) {
+                    correctCount++;
+                    correctStatements++;
+                } else {
+                    wrongStatements++;
+                }
+            });
+
+            stats.earned += MATRIX_PART2_SCORE[correctCount] || 0;
+        }
+    });
+
+    Object.values(byLesson).forEach(info => {
+        totalScore += info.earned;
+    });
+
+    totalScore = Math.round(totalScore * 100) / 100;
+
+    document.getElementById('sum-score-10').textContent =
+        totalScore.toFixed(2);
+
+    document.getElementById('sum-correct').textContent =
+        `${correctD1}/24 câu • ${correctStatements}/16 ý`;
+
+    document.getElementById('sum-wrong').textContent =
+        wrongD1 + wrongStatements;
+
+    document.getElementById('sum-accuracy').textContent =
+        `Điểm đạt ${Math.round(totalScore * 10)}%`;
+
+    // Thay bảng thống kê bài học bằng thống kê điểm thực tế
+    const breakdown = document.getElementById('sum-lesson-breakdown');
+
+    breakdown.innerHTML = '';
+
+    Object.keys(byLesson)
+        .map(Number)
+        .sort((a, b) => a - b)
+        .forEach(lesson => {
+
+            const info = byLesson[lesson];
+
+            const pct = info.maximum > 0
+                ? Math.round(info.earned / info.maximum * 100)
+                : 0;
+
+            const lessonMeta =
+                MATRIX_QUESTION_DB.lessons.find(x => x.id === lesson);
+
+            const title = lessonMeta
+                ? lessonMeta.title
+                : `Bài ${lesson}`;
+
+            const row = document.createElement('div');
+
+            row.className =
+                'bg-white p-3 rounded-xl border border-slate-200';
+
+            const heading = document.createElement('div');
+
+            heading.className =
+                'flex items-center justify-between text-xs font-bold mb-1.5';
+
+            const name = document.createElement('span');
+            name.className = 'text-slate-800';
+            name.textContent = title;
+
+            const score = document.createElement('span');
+            score.className = 'text-indigo-700';
+
+            score.textContent =
+                `${info.earned.toFixed(2)}/${info.maximum.toFixed(2)} điểm`;
+
+            heading.append(name, score);
+
+            const bar = document.createElement('div');
+            bar.className =
+                'w-full h-2 bg-slate-100 rounded-full overflow-hidden';
+
+            const fill = document.createElement('div');
+            fill.className =
+                'h-full bg-emerald-500 transition-all duration-300';
+
+            fill.style.width = pct + '%';
+
+            bar.appendChild(fill);
+
+            row.append(heading, bar);
+
+            breakdown.appendChild(row);
+        });
+};
+
+
+// ---------------------------------------------------------
+// 11. KHÔI PHỤC GIAO DIỆN ÔN TẬP SAU KHI THI
+// ---------------------------------------------------------
+
+const matrixOriginalExitExamRoom = exitStandaloneExamRoom;
+
+exitStandaloneExamRoom = function() {
+
+    if (MATRIX_EXAM_ACTIVE && MATRIX_SAVED_MAIN_STATE) {
+
+        allPreparedQuestions =
+            MATRIX_SAVED_MAIN_STATE.allPreparedQuestions;
+
+        filteredQuestions =
+            MATRIX_SAVED_MAIN_STATE.filteredQuestions;
+
+        userAnswers =
+            MATRIX_SAVED_MAIN_STATE.userAnswers;
+
+        currentIndex =
+            MATRIX_SAVED_MAIN_STATE.currentIndex;
+
+        lessonFilter =
+            MATRIX_SAVED_MAIN_STATE.lessonFilter;
+
+        typeFilter =
+            MATRIX_SAVED_MAIN_STATE.typeFilter;
+
+        trapOnly =
+            MATRIX_SAVED_MAIN_STATE.trapOnly;
+
+        paletteFilter =
+            MATRIX_SAVED_MAIN_STATE.paletteFilter;
+
+        srsOnlyMode =
+            MATRIX_SAVED_MAIN_STATE.srsOnlyMode;
+
+        viewMode =
+            MATRIX_SAVED_MAIN_STATE.viewMode;
+
+        MATRIX_EXAM_ACTIVE = false;
+
+        MATRIX_SAVED_MAIN_STATE = null;
+    }
+
+    matrixOriginalExitExamRoom();
+};
+
+
+// Không lưu câu trả lời của đề thi vào tiến trình ôn tập thông thường
+const matrixOriginalSaveProgress = saveStudyProgress;
+
+saveStudyProgress = function() {
+    if (MATRIX_EXAM_ACTIVE) return;
+
+    return matrixOriginalSaveProgress();
+};
+
+
+// ---------------------------------------------------------
+// 12. MỞ MODAL THI THỬ VỚI CẤU TRÚC CỐ ĐỊNH 28 CÂU
+// ---------------------------------------------------------
+
+window.handleMockExamEntryClick = async function() {
+
+    try {
+
+        await loadMatrixQuestionDatabase();
+
+        preExamSelectedQCount = 28;
+        preExamTimeMode = 'timed';
+        preExamMinutes = 45;
+
+        openPreExamModal();
+
+        const qInput =
+            document.getElementById('pre-exam-qcount-input');
+
+        const minInput =
+            document.getElementById('pre-exam-minutes-input');
+
+        qInput.value = 28;
+        qInput.max = 28;
+        qInput.disabled = true;
+
+        minInput.value = 45;
+        minInput.disabled = true;
+
+        document.querySelectorAll('.qcount-preset-btn')
+            .forEach(btn => {
+                btn.disabled = true;
+                btn.style.opacity = '0.4';
+                btn.style.pointerEvents = 'none';
+            });
+
+        ['time-mode-unlimited', 'time-mode-timed']
+            .forEach(id => {
+                const el = document.getElementById(id);
+
+                if (el) {
+                    el.style.pointerEvents = 'none';
+                    el.style.opacity = '0.7';
+                }
+            });
+
+        document.getElementById('pre-exam-pool-info').textContent =
+            'Ngân hàng: 198 câu D1 + 96 câu D2';
+
+        document.getElementById('pre-exam-max-q').textContent =
+            '28 câu theo ma trận';
+
+        const startButton = document.querySelector(
+            '#pre-exam-modal button[onclick*="startStandaloneMockExam"]'
+        );
+
+        if (startButton) {
+            startButton.innerHTML =
+                '📝 Tạo đề và bắt đầu thi';
+        }
+
+    } catch (error) {
+
+        console.error('[Tin12 Matrix]', error);
+
+        alert(
+            'Không thể khởi tạo ngân hàng đề:\n' +
+            error.message
+        );
+    }
+};
+
+
+// ---------------------------------------------------------
+// 13. KHỞI TẠO PHÒNG THI THEO ĐỀ MỚI
+// ---------------------------------------------------------
+
+window.startStandaloneMockExam = async function() {
+
+    try {
+
+        await loadMatrixQuestionDatabase();
+
+        const examQuestions = matrixGenerateExam();
+
+        if (examQuestions.length !== 28) {
+            throw new Error('Đề thi không đủ 28 câu.');
+        }
+
+        // Lưu trạng thái học tập trước khi vào phòng thi
+        MATRIX_SAVED_MAIN_STATE = {
+            allPreparedQuestions: allPreparedQuestions,
+            filteredQuestions: filteredQuestions,
+            userAnswers: { ...userAnswers },
+            currentIndex: currentIndex,
+            lessonFilter: lessonFilter,
+            typeFilter: typeFilter,
+            trapOnly: trapOnly,
+            paletteFilter: paletteFilter,
+            srsOnlyMode: srsOnlyMode,
+            viewMode: viewMode
+        };
+        savedMainUserAnswers = { ...userAnswers };
+savedMainIndex = currentIndex;
+
+        // Kích hoạt chế độ đề thi ma trận
+        MATRIX_EXAM_ACTIVE = true;
+
+        standaloneExamActive = true;
+        standaloneExamLocked = false;
+
+        userAnswers = {};
+
+        allPreparedQuestions = examQuestions;
+        filteredQuestions = [...examQuestions];
+
+        currentIndex = 0;
+
+        lessonFilter = 'all';
+        typeFilter = 'all';
+        trapOnly = false;
+        paletteFilter = 'all';
+        srsOnlyMode = false;
+
+        preExamTimeMode = 'timed';
+        preExamMinutes = 45;
+
+        standaloneSecondsElapsed = 0;
+        examElapsedSeconds = 0;
+
+        closePreExamModal();
+
+        document.body.classList.add('exam-room-active');
+
+        setMode('single');
+
+        document.getElementById('exam-room-title').textContent =
+            'Đề kiểm tra học kỳ I • Tin học 12';
+
+        document.getElementById('exam-room-subtitle').textContent =
+            '24 câu trắc nghiệm + 4 câu Đúng/Sai • Ma trận gốc';
+
+        const submitBtn =
+            document.getElementById('btn-exam-submit');
+
+        submitBtn.disabled = false;
+
+        submitBtn.className =
+            'px-3.5 md:px-4 py-1.5 md:py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs md:text-sm shadow-sm transition flex items-center gap-1.5 cursor-pointer';
+
+        submitBtn.innerHTML =
+            '<span>📩</span><span>Nộp bài</span>';
+
+        document.getElementById('palette-title').textContent =
+            'Phiếu trả lời (28 câu)';
+
+        updateStats();
+
+        renderPalette();
+
+        renderSingleQuestion();
+
+        startStandaloneClock();
+
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+
+        console.info(
+            '[Tin12 Matrix] Đã tạo đề:',
+            examQuestions
+        );
+
+    } catch (error) {
+
+        MATRIX_EXAM_ACTIVE = false;
+
+        console.error('[Tin12 Matrix]', error);
+
+        alert(
+            'Không thể tạo đề thi:\n' +
+            error.message
+        );
+    }
+};
+
+
+// Đồng bộ các hàm được gọi từ HTML
+window.openSummaryModal = openSummaryModal;
+window.handleSelectD1 = handleSelectD1;
+window.handleSelectD2 = handleSelectD2;
+
+
+// Bổ sung hiển thị đáp án cho các ý D2 chưa trả lời
+const matrixPreviousReviewRender = renderSingleQuestion;
+
+renderSingleQuestion = function() {
+
+    matrixPreviousReviewRender();
+
+    if (!MATRIX_EXAM_ACTIVE || !standaloneExamLocked) return;
+
+    const q = filteredQuestions[currentIndex];
+
+    if (!q || q.type !== 'D2') return;
+
+    const cards = optionsContainer.querySelectorAll('.d2-item-card');
+
+    cards.forEach((card, index) => {
+
+        const item = q.items[index];
+        const buttons = card.querySelectorAll('button');
+
+        if (userAnswers[q.id]?.[index] !== undefined) return;
+
+        const correctIndex = item.answer ? 0 : 1;
+
+        if (buttons[correctIndex]) {
+            buttons[correctIndex].className =
+                'px-3.5 py-1.5 rounded-lg border-2 text-xs font-semibold ' +
+                'border-emerald-600 bg-emerald-50 text-emerald-700';
+        }
+
+        const explanation = document.createElement('div');
+
+        explanation.className =
+            'matrix-d2-explanation mt-3 pt-2.5 border-t border-slate-200 text-sm text-slate-700';
+
+        explanation.textContent = item.explanation || '';
+
+        card.appendChild(explanation);
+    });
+};
                 // =========================================================================
         // 8. KHỞI TẠO ỨNG DỤNG
         // =========================================================================

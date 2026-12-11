@@ -1305,33 +1305,76 @@
         </div>
     </div>
     <!-- MODAL 5: BẢNG THÔNG BÁO & GHI CHÚ CẬP NHẬT -->
-<div id="devnotes-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-4">
-    <div class="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+<div id="devNoteOverlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="if(event.target === this) closeDevNoteModal()">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 max-h-[88vh] flex flex-col">
         <!-- Header -->
-        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
             <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
-                    <i class="fa-solid fa-bullhorn text-base"></i>
-                </div>
+                <span class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg shadow-xs">📢</span>
                 <div>
-                    <div class="flex items-center gap-2">
-                        <h3 class="text-base font-bold text-slate-800">Thông báo & Cập nhật hệ thống</h3>
-                        <span id="devnotes-admin-badge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200">CHẾ ĐỘ ADMIN</span>
-                    </div>
-                    <p class="text-[11px] text-slate-500">Thông tin tính năng mới, bản vá lỗi và lưu ý ôn tập</p>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800">Thông báo & Hướng dẫn tính năng</h3>
+                    <p class="text-[11px] text-slate-500">Cập nhật hệ thống ôn tập Tin học 12</p>
                 </div>
             </div>
-            <div class="flex items-center gap-1.5">
-                <!-- Nút mở khóa Admin kín đáo (hình ổ khóa nhỏ) -->
-                <button type="button" id="btn-toggle-notes-admin" title="Chế độ quản trị viên" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
-                    <i class="fa-solid fa-lock text-xs"></i>
-                </button>
-                     <button type="button" id="btn-close-devnotes" onclick="closeDevNotesModal()" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 text-sm font-bold transition-colors cursor-pointer" title="Đóng">
-                    ✕
-                </button>
+            <button onclick="closeDevNoteModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition font-bold cursor-pointer" title="Đóng">✕</button>
+        </div>
 
+        <!-- Nội dung cuộn -->
+        <div id="devNoteBody" class="py-4 text-xs sm:text-sm text-slate-700 leading-relaxed overflow-y-auto space-y-4 pr-1">
+            
+            <!-- Lưu ý quan trọng (Highlight nổi bật) -->
+            <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 shadow-xs">
+                <div class="font-bold text-rose-700 flex items-center gap-1.5 mb-1">
+                    <span>⚠️</span> LƯU Ý QUAN TRỌNG VỀ ĐÁP ÁN:
+                </div>
+                <p class="text-xs sm:text-[13px] leading-relaxed font-medium">
+                    Những phần có giải thích <strong>"Giữ nguyên theo đáp án (Đ, H) của tệp gốc"</strong> không chắc chắn đúng, hãy cẩn thận kiểm tra lại.
+                </p>
+            </div>
+
+            <!-- Danh sách tính năng & tác dụng -->
+            <div>
+                <h4 class="font-bold text-slate-800 mb-2.5 flex items-center gap-1.5 text-sm">
+                    <span>✨</span> Các tính năng hiện có & Tác dụng:
+                </h4>
+                <ul class="space-y-2.5 text-xs sm:text-[13px]">
+                    <li class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span class="font-bold text-indigo-700">📚 Ngân hàng câu hỏi & Đề trường:</span>
+                        <span class="text-slate-600"> Ôn tập phân chia theo từng bài (Bài 6 – Bài 10) hoặc chọn trực tiếp đề thi/ôn tập của các trường trong danh sách.</span>
+                    </li>
+                    <li class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span class="font-bold text-emerald-700">⏱️ Chế độ Thi thử & Trộn đề độc lập:</span>
+                        <span class="text-slate-600"> Tự tạo đề ngẫu nhiên từ kho câu hỏi (tùy chỉnh số câu trắc nghiệm, câu Đúng/Sai và thời gian làm bài), chấm điểm và xem chi tiết đáp án sau khi nộp.</span>
+                    </li>
+                    <li class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span class="font-bold text-blue-700">🧠 Sổ tay ôn sai & Đánh dấu câu khó:</span>
+                        <span class="text-slate-600"> Tự động thống kê những câu bạn từng làm sai và cho phép gắn sao (⭐) các câu cần lưu ý để lọc ra ôn lại nhanh chóng.</span>
+                    </li>
+                    <li class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span class="font-bold text-amber-700">📖 Bảng tóm tắt Lý thuyết trọng tâm:</span>
+                        <span class="text-slate-600"> Tra cứu nhanh kiến thức cốt lõi từng bài ngay trong lúc làm bài mà không cần thoát trang.</span>
+                    </li>
+                    <li class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span class="font-bold text-purple-700">🎧 Trình phát nhạc & Giọng nói khích lệ:</span>
+                        <span class="text-slate-600"> Hỗ trợ phát nhạc từ YouTube hoặc file nhạc trên máy (MP3/WAV) giúp tập trung học tập, kèm âm thanh cổ vũ ngẫu nhiên theo tiến độ làm bài.</span>
+                    </li>
+                    <li class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span class="font-bold text-pink-700">🎨 Tùy biến giao diện & Tự động lưu tiến độ:</span>
+                        <span class="text-slate-600"> Đổi hình nền, chỉnh độ trong suốt/màu sắc từng khung thẻ theo sở thích; mọi đáp án đã chọn đều tự động lưu vào trình duyệt (không mất khi tải lại trang).</span>
+                    </li>
+                </ul>
             </div>
         </div>
+
+        <!-- Footer -->
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 shrink-0">
+            <span class="text-[11px] text-slate-400">Có thể mở lại bảng này bất cứ lúc nào ở nút <b>Ghi chú</b>.</span>
+            <button onclick="closeDevNoteModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
+                Đã hiểu & Bắt đầu học
+            </button>
+        </div>
+    </div>
+</div>
 
         <!-- Khu vực nhập/sửa ghi chú (CHỈ HIỆN KHI MỞ KHÓA ADMIN) -->
         <div id="devnotes-admin-panel" class="hidden p-4 bg-indigo-50/70 border-b border-indigo-100 space-y-2.5">
@@ -6389,7 +6432,28 @@ initEncourageModule();
 
 })();
 
+// Đảm bảo hàm mở/đóng Ghi chú hoạt động độc lập
+        window.openDevNoteModal = function() {
+            const modal = document.getElementById('devNoteOverlay');
+            if (modal) modal.classList.remove('hidden');
+        };
 
+        window.closeDevNoteModal = function() {
+            const modal = document.getElementById('devNoteOverlay');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        // Tự động hiển thị bảng Ghi chú / Thông báo mỗi khi vào web
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                // Nếu đang có modal QR ủng hộ mở sẵn thì đóng lại hoặc ưu tiên hiện Ghi chú
+                const unlockModal = document.getElementById('unlockModalOverlay');
+                if (unlockModal && !unlockModal.classList.contains('hidden')) {
+                    unlockModal.classList.add('hidden');
+                }
+                openDevNoteModal();
+            }, 350);
+        });
     </script>
 
 <!-- ===================================================================== -->

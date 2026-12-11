@@ -2799,8 +2799,9 @@
                 let answeredCount = 0;
                 let hasWrong = false;
                 q.items.forEach((item, idx) => {
-                    const key = item.origIdx !== undefined ? item.origIdx : idx;
-                    const choice = ans[key] !== undefined ? ans[key] : ans[idx];
+    const key = item.origIdx !== undefined ? item.origIdx : idx;
+    const choice = ans[key];
+
                     if (choice !== undefined) {
                         answeredCount++;
                         if (choice !== item.answer) hasWrong = true;
@@ -2937,8 +2938,9 @@
                 const ansObj = userAnswers[q.id] || {};
 
                 q.items.forEach((item, idx) => {
-                    const origKey = item.origIdx !== undefined ? item.origIdx : idx;
-                    const userChoice = ansObj[origKey] !== undefined ? ansObj[origKey] : ansObj[idx];
+    const origKey = item.origIdx !== undefined ? item.origIdx : idx;
+    const userChoice = ansObj[origKey];
+
                     const isAnswered = userChoice !== undefined;
                     const isCorrect = isAnswered && userChoice === item.answer;
 
@@ -3071,8 +3073,9 @@
                     const ansObj = userAnswers[q.id] || {};
                     let itemsHtml = '';
                     q.items.forEach((item, subIdx) => {
-                        const origKey = item.origIdx !== undefined ? item.origIdx : subIdx;
-                        const userChoice = ansObj[origKey] !== undefined ? ansObj[origKey] : ansObj[subIdx];
+    const origKey = item.origIdx !== undefined ? item.origIdx : subIdx;
+    const userChoice = ansObj[origKey];
+
                         const isAnswered = userChoice !== undefined;
                         const isCorrect = isAnswered && userChoice === item.answer;
 
@@ -3195,13 +3198,20 @@
             if (qObj && !standaloneExamActive) {
                 const subCorrect = val === qObj.items[itemIdx].answer;
                 const answeredSubCount = qObj.items.filter((it, idx) => {
-                    const k = it.origIdx !== undefined ? it.origIdx : idx;
-                    return userAnswers[qId][k] !== undefined || userAnswers[qId][idx] !== undefined;
-                }).length;
+    const k = it.origIdx !== undefined ? it.origIdx : idx;
+    return userAnswers[qId][k] !== undefined;
+}).length;
 
-                if (!subCorrect) {
-                    recordAnswerOutcome(qId, false);
-                } else if (answeredSubCount === qObj.items.length) {
+if (!subCorrect) {
+    recordAnswerOutcome(qId, false);
+} else if (answeredSubCount === qObj.items.length) {
+    const allSubOk = qObj.items.every((it, idx) => {
+        const k = it.origIdx !== undefined ? it.origIdx : idx;
+        return userAnswers[qId][k] === it.answer;
+    });
+    recordAnswerOutcome(qId, allSubOk);
+}
+else if (answeredSubCount === qObj.items.length) {
                     const allSubOk = qObj.items.every((it, idx) => {
                         const k = it.origIdx !== undefined ? it.origIdx : idx;
                         const chosen = userAnswers[qId][k] !== undefined ? userAnswers[qId][k] : userAnswers[qId][idx];

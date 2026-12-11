@@ -330,8 +330,9 @@
         <div class="box-overlay-layer"></div>
         <button onclick="openBoxCustomizer('box-navbar')" class="box-style-trigger bg-slate-800/80 text-white text-[10px] px-2 py-0.5 rounded-md cursor-pointer" title="Tùy chỉnh ô này">🎨</button>
         <div class="max-w-7xl mx-auto px-3 md:px-4 py-2 flex flex-col gap-2">
-            <!-- Top Row: Primary Navigation Tabs (cuộn ngang trên mobile) -->
-            <div class="flex items-center gap-1.5 shrink-0">
+            <!-- Top Row: Primary Navigation Tabs -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                     <button onclick="switchMainTab('quiz')" id="tab-quiz" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-xs transition flex items-center gap-1.5 cursor-pointer shrink-0">
                         <span>📝</span>
                         <span>Bài tập (6–10)</span>
@@ -347,14 +348,8 @@
                     <button onclick="handleMockExamEntryClick()" id="tab-mock-exam" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 transition flex items-center gap-1.5 cursor-pointer shrink-0">
                         <span id="nav-mock-lock-icon">🎯</span>
                         <span>Trộn đề &amp; Thi thử</span>
-                        <span id="nav-mock-vip-badge" class="px-1.5 py-0.2 rounded bg-emerald-500 text-white text-[9px] font-black uppercase">PRO</span>
+                        <span id="nav-mock-vip-badge" class="px-1.5 py-0.2 rounded bg-emerald-500 text-white text-[9px] font-black uppercase">FREE</span>
                     </button>
-                </div>
-                    <button onclick="handleMockExamEntryClick()" id="tab-mock-exam" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 transition flex items-center gap-1.5 cursor-pointer shrink-0">
-    <span id="nav-mock-lock-icon">🎯</span>
-    <span>Trộn đề &amp; Thi thử</span>
-    <span id="nav-mock-vip-badge" class="px-1.5 py-0.2 rounded bg-emerald-500 text-white text-[9px] font-black uppercase">FREE</span>
-</button>
                 </div>
 
                 <!-- Syntax Trap Toggle -->
@@ -2467,9 +2462,29 @@ function getActiveQuestionPool() {
     if (mainTab === 'school_exam') {
         return [...CURRENT_LOADED_QUESTIONS];
     }
-    // Khi ở chế độ Bài tập 6–10: trả về đủ 142 câu (Bài 6 miễn phí + Bài 7–10 giải mã)
     const premiumQuestions = _decodeVault(_ENCRYPTED_PREMIUM_BLOB) || [];
     return [...FREE_QUESTIONS_B6, ...premiumQuestions];
+}
+
+// Hàm tải đề khi người dùng chọn trường hoặc chọn đề trong dropdown
+async function onExamChange() {
+    const examFile = document.getElementById('select-exam')?.value;
+    if (!examFile) return;
+    try {
+        const res = await fetch(examFile + '?v=' + Date.now());
+        const data = await res.json();
+        CURRENT_LOADED_QUESTIONS = data.questions || [];
+        CURRENT_EXAM_META = data;
+        userAnswers = {};
+        const shuffleQ = document.getElementById('chk-shuffle')?.checked || false;
+        allPreparedQuestions = buildPreparedQuestions(shuffleQ);
+        applyFilters(true);
+    } catch (err) {
+        console.error('Lỗi tải tệp đề thi:', err);
+        CURRENT_LOADED_QUESTIONS = [];
+        allPreparedQuestions = [];
+        applyFilters(true);
+    }
 }
 
 // 4. Trộn đề tổng hợp ngẫu nhiên từ tất cả các trường đang có
@@ -2478,18 +2493,10 @@ async function loadMixedExamFromAllSchools() {
     const results = await Promise.all(allFiles.map(f => fetch(f).then(r => r.json()).catch(() => ({ questions: [] }))));
     const megaPool = results.flatMap(d => d.questions || []);
 
-    CURRENT_LOADED_QUESTIONS = shuffleArray(megaPool).slice(0, 28); // Lấy ngẫu nhiên 28 câu chuẩn cấu trúc
+    CURRENT_LOADED_QUESTIONS = shuffleArray(megaPool).slice(0, 28);
     userAnswers = {};
     allPreparedQuestions = buildPreparedQuestions(true);
     applyFilters(true);
-}
-
-// Ghi đè hàm lấy nguồn câu hỏi cũ của bạn
-function getActiveQuestionPool() {
-    if (CURRENT_LOADED_QUESTIONS.length > 0) {
-        return [...CURRENT_LOADED_QUESTIONS];
-    }
-    return typeof FREE_QUESTIONS_B6 !== 'undefined' ? [...FREE_QUESTIONS_B6] : [];
 }
 
 
